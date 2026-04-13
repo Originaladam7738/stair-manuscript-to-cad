@@ -1,0 +1,11 @@
+node_modules/
+_tmp_*
+*.DS_Store
+.claude/
+package-lock.json
+微丘樓梯0114.dwg
+微丘樓梯0114.dxf
+dwg_data.json
+stair_data.json
+stair_cad_data.json
+stair_analysis.html

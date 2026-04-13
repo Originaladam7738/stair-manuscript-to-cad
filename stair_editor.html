@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>樓梯手稿 → CAD 轉換工具</title>
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--border:#334155;--accent:#3b82f6;--green:#22c55e;--red:#ef4444;--yellow:#eab308;--orange:#f97316;--pink:#ec4899;--purple:#a855f7;--cyan:#4fc3f7;--text:#e2e8f0;--dim:#64748b}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+#app{display:flex;height:100vh}
+
+#left{width:460px;min-width:400px;display:flex;flex-direction:column;border-right:2px solid var(--border)}
+#left-head{height:44px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 14px;font-weight:700;color:var(--cyan);gap:8px;flex-shrink:0}
+#left-body{flex:1;overflow-y:auto;padding:14px}
+#left-body::-webkit-scrollbar{width:5px}
+#left-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+#uploadZone{border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:.2s;margin-bottom:12px}
+#uploadZone:hover,#uploadZone.drag{border-color:var(--accent);background:rgba(59,130,246,.08)}
+#uploadZone .icon{font-size:2.5em;margin-bottom:4px}
+#uploadZone p{color:var(--dim);font-size:.85em}
+
+#imgPreview{display:none;position:relative;margin-bottom:12px;border-radius:8px;overflow:hidden;border:1px solid var(--border);cursor:pointer}
+#imgPreview img{width:100%;display:block}
+
+#statusBox{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:.85em;display:none;line-height:1.5}
+#statusBox .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--cyan);border-radius:50%;animation:sp .6s linear infinite;margin-right:6px;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.sec-label{font-size:.78em;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px;font-weight:600}
+
+.s-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:6px 0;overflow:hidden;cursor:pointer;transition:.15s}
+.s-card:hover{border-color:var(--accent)}
+.s-card.active{border-color:var(--cyan);background:rgba(79,195,247,.06)}
+.s-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-weight:700;font-size:.92em}
+.s-head .tag{font-size:.68em;padding:1px 6px;border-radius:8px;font-weight:600}
+.s-body{display:none;padding:0 12px 10px}
+.s-card.active .s-body{display:block}
+
+.v-row{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:.82em}
+.v-row .dot{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.7em;color:#fff;flex-shrink:0}
+.v-row .lbl{width:55px;color:var(--dim);flex-shrink:0}
+.v-row input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:4px 7px;color:var(--text);font-size:.9em;text-align:right;font-weight:600;max-width:90px}
+.v-row input:focus{border-color:var(--accent);outline:none}
+.v-row .u{color:var(--dim);font-size:.75em;width:22px}
+
+.btn-row{display:flex;gap:6px;margin:10px 0}
+.btn{padding:7px 14px;border:none;border-radius:6px;font-size:.85em;font-weight:600;cursor:pointer;flex:1}
+.btn-go{background:var(--green);color:#000}.btn-go:hover{background:#16a34a}
+.btn-all{background:var(--accent);color:#fff}.btn-all:hover{background:#2563eb}
+
+#right{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#right-toolbar{height:40px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 10px;gap:5px;flex-shrink:0}
+#viewport{flex:1;position:relative;overflow:hidden;cursor:grab;background:var(--bg)}
+#viewport.panning{cursor:grabbing}
+#cadCanvas{position:absolute;top:0;left:0}
+#statusbar{height:24px;background:var(--panel);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 12px;font-size:.72em;color:var(--dim);gap:14px;flex-shrink:0}
+.tb{background:var(--border);border:1px solid #475569;color:var(--text);padding:3px 10px;border-radius:4px;cursor:pointer;font-size:.8em;display:flex;align-items:center;gap:4px;white-space:nowrap;font-weight:500}
+.tb:hover{background:#475569}.tb.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tb-sep{width:1px;height:18px;background:var(--border)}
+.lswatch{width:10px;height:10px;border-radius:2px;display:inline-block}
+.tb-label{font-size:.78em;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="left">
+<div id="left-head">📐 手稿辨識 → CAD</div>
+<div id="left-body">
+
+<div id="uploadZone">
+  <div class="icon">📷</div>
+  <p><b>點擊上傳</b>或拖曳手稿照片（可多選）<br>多張圖片並行辨識，大幅縮短等待時間</p>
+</div>
+<input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+
+<div id="imgPreview" title="點擊重新上傳" style="display:none">
+  <div id="imgGrid" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+</div>
+
+<div id="statusBox"></div>
+
+<div id="resultArea" style="display:none">
+  <div class="sec-label">辨識結果 — 點選展開編輯 <span id="resultCount"></span></div>
+  <div id="cardList"></div>
+  <div class="btn-row" style="margin-top:14px">
+    <button class="btn btn-all" id="btnGenAll">⚡ 全部產出 CAD</button>
+  </div>
+</div>
+
+</div>
+</div>
+
+<div id="right">
+<div id="right-toolbar">
+  <span style="font-weight:700;color:var(--cyan);margin-right:6px">CAD 預覽</span>
+  <button class="tb on" data-layer="0_DIM丈量"><span class="lswatch" style="background:#FF3333"></span>階梯</button>
+  <button class="tb on" data-layer="0_Steel"><span class="lswatch" style="background:#78909C"></span>立柱</button>
+  <button class="tb on" data-layer="SUS-S"><span class="lswatch" style="background:#4FC3F7"></span>扶手</button>
+  <button class="tb on" data-layer="0_繫件"><span class="lswatch" style="background:#FF9800"></span>繫件</button>
+  <button class="tb on" data-layer="0_DIM"><span class="lswatch" style="background:#A6E3A1"></span>標註</button>
+  <button class="tb on" data-layer="0"><span class="lswatch" style="background:#CDD6F4"></span>平台</button>
+  <div class="tb-sep"></div>
+  <button class="tb" id="btnDark">🌓</button>
+  <button class="tb on" id="btnGrid">⊞</button>
+  <button class="tb" id="btnFit">🔲 全圖</button>
+  <div class="tb-sep"></div>
+  <button class="tb" id="btnExportDxf" style="background:#f97316;border-color:#f97316;color:#000;font-weight:700">💾 匯出 DXF</button>
+  <button class="tb" id="btnExportDwg" style="background:#22c55e;border-color:#22c55e;color:#000;font-weight:700">💾 匯出 DWG</button>
+  <div class="tb-sep"></div>
+  <span class="tb-label" id="zoomLabel">100%</span>
+</div>
+<div id="viewport"><canvas id="cadCanvas"></canvas></div>
+<div id="statusbar">
+  <span id="statCoord">X: 0  Y: 0</span>
+  <span id="statInfo">上傳手稿開始辨識</span>
+</div>
+</div>
+
+</div>
+
+<script>
+/* ================================================================
+   CLAUDE VISION → CAD CONVERTER
+   Upload manuscript → Claude API vision → parse JSON → CAD
+   ================================================================ */
+
+// ── Upload ──
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const statusBox = document.getElementById('statusBox');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+document.getElementById('imgPreview').addEventListener('click', () => fileInput.click());
+['dragover','dragenter'].forEach(ev => uploadZone.addEventListener(ev, e => { e.preventDefault(); uploadZone.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev => uploadZone.addEventListener(ev, e => { e.preventDefault(); uploadZone.classList.remove('drag'); }));
+uploadZone.addEventListener('drop', e => { if(e.dataTransfer.files.length) processFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', () => { if(fileInput.files.length) processFiles(fileInput.files); });
+
+function setStatus(html) { statusBox.style.display = 'block'; statusBox.innerHTML = html; }
+
+// ── State ──
+let sections = [];
+let activeIdx = -1;
+
+// ══════════════════════════════════════
+// MULTI-FILE PARALLEL RECOGNITION
+// ══════════════════════════════════════
+
+function readFileAsDataURL(file) {
+  return new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
+}
+
+async function readSSE(response) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '', result = null;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop();
+    for (const line of lines) {
+      if (line.startsWith('data: ')) {
+        try {
+          const evt = JSON.parse(line.substring(6));
+          if (evt.success !== undefined) result = evt;
+        } catch(e) {}
+      }
+    }
+  }
+  return result;
+}
+
+function parseSections(parsed, fileLabel) {
+  return parsed.map((p, i) => ({
+    name: (fileLabel ? fileLabel + ' ' : '') + (p.name || `#${i+1}`),
+    crops: [
+      {role:'top',    label:'①頂平台', color:'#3b82f6', value: p.top != null ? String(p.top) : ''},
+      {role:'length', label:'②總長',   color:'#ec4899', value: p.length != null ? String(p.length) : ''},
+      {role:'steps',  label:'③階梯數', color:'#22c55e', value: p.steps != null ? String(p.steps) : ''},
+      {role:'angle',  label:'④斜度',   color:'#f97316', value: p.angle != null ? String(p.angle) : ''},
+      {role:'first',  label:'⑤第一階', color:'#ef4444', value: p.first_step != null ? String(p.first_step) : ''},
+      {role:'bottom', label:'⑥底平台', color:'#a855f7', value: p.bottom != null ? String(p.bottom) : ''},
+    ]
+  }));
+}
+
+async function processFiles(fileList) {
+  const files = Array.from(fileList);
+  const startTime = Date.now();
+
+  // Show image previews
+  uploadZone.style.display = 'none';
+  const grid = document.getElementById('imgGrid');
+  grid.innerHTML = '';
+  files.forEach(f => {
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(f);
+    img.style.cssText = 'height:80px;border-radius:4px;border:1px solid var(--border)';
+    grid.appendChild(img);
+  });
+  document.getElementById('imgPreview').style.display = 'block';
+
+  setStatus(`<span class="spin"></span> 上傳 ${files.length} 張圖片...`);
+
+  try {
+    // Step 1: Upload all files to server (convert to base64 for JSON transport)
+    const fileData = await Promise.all(files.map(async f => ({
+      name: f.name,
+      data: await readFileAsDataURL(f),
+    })));
+
+    const uploadResp = await fetch('/upload', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({files: fileData}),
+    });
+    const uploadResult = await uploadResp.json();
+    if (!uploadResult.success) throw new Error('Upload failed: ' + uploadResult.error);
+
+    const serverFiles = uploadResult.files;
+
+    // Step 2: Fire ALL recognition requests in PARALLEL
+    setStatus(`<span class="spin"></span> ${files.length} 張並行辨識中... <span id="elapsed">0s</span>
+      <div id="fileProgress" style="margin-top:6px"></div>`);
+
+    const elTimer = setInterval(() => {
+      const el = document.getElementById('elapsed');
+      if (el) el.textContent = Math.round((Date.now() - startTime) / 1000) + 's';
+    }, 1000);
+
+    // Track per-file status
+    const progDiv = document.getElementById('fileProgress');
+    const fileStatus = serverFiles.map(f => ({ name: f.name, status: 'waiting', result: null }));
+
+    function updateProgress() {
+      if (!progDiv) return;
+      progDiv.innerHTML = fileStatus.map((fs, i) => {
+        const icon = fs.status === 'done' ? '✅' : fs.status === 'error' ? '❌' : '<span class="spin" style="width:10px;height:10px;border-width:1.5px"></span>';
+        return `<div style="font-size:.78em;padding:2px 0">${icon} ${fs.name} (${serverFiles[i].size}KB) ${fs.status === 'done' ? fs.result.length + '段' : ''}</div>`;
+      }).join('');
+    }
+    updateProgress();
+
+    // Launch all in parallel!
+    const promises = serverFiles.map((sf, i) => {
+      fileStatus[i].status = 'recognizing';
+      updateProgress();
+
+      return fetch('/recognize', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({path: sf.path}),
+      }).then(resp => readSSE(resp)).then(data => {
+        if (data && data.success) {
+          fileStatus[i].status = 'done';
+          fileStatus[i].result = data.result;
+        } else {
+          fileStatus[i].status = 'error';
+          fileStatus[i].result = [];
+        }
+        updateProgress();
+      }).catch(err => {
+        fileStatus[i].status = 'error';
+        fileStatus[i].result = [];
+        updateProgress();
+      });
+    });
+
+    await Promise.all(promises);
+    clearInterval(elTimer);
+
+    // Merge all results
+    sections = [];
+    const label = files.length > 1;
+    fileStatus.forEach((fs, i) => {
+      if (fs.result && fs.result.length) {
+        const fileLabel = label ? files[i].name.replace(/\.[^.]+$/, '') : '';
+        sections.push(...parseSections(fs.result, fileLabel));
+      }
+    });
+
+    const elapsed = Math.round((Date.now() - startTime) / 1000);
+    const doneCount = fileStatus.filter(f => f.status === 'done').length;
+    setStatus(`✅ 辨識完成: <b>${doneCount}/${files.length}</b> 張, <b>${sections.length}</b> 個梯段, ${elapsed}s`);
+
+    document.getElementById('resultArea').style.display = 'block';
+    document.getElementById('resultCount').textContent = `(${sections.length} 段)`;
+    renderCards();
+
+    if (sections.length > 0) generateAll();
+
+  } catch (err) {
+    setStatus(`<span style="color:var(--red)">辨識失敗: ${err.message}</span><br><span style="color:var(--dim);font-size:.8em">請確認 stair_server.js 正在運行: <code>node stair_server.js</code></span>`);
+    console.error(err);
+  }
+}
+
+// ── Render Cards ──
+const ROLES = [
+  {id:'top',role:'top',label:'①頂平台',color:'#3b82f6',unit:'mm'},
+  {id:'length',role:'length',label:'②總長',color:'#ec4899',unit:'mm'},
+  {id:'steps',role:'steps',label:'③階梯數',color:'#22c55e',unit:'階'},
+  {id:'angle',role:'angle',label:'④斜度',color:'#f97316',unit:'°'},
+  {id:'first',role:'first',label:'⑤第一階',color:'#ef4444',unit:'mm'},
+  {id:'bottom',role:'bottom',label:'⑥底平台',color:'#a855f7',unit:'mm'},
+];
+
+function renderCards() {
+  const list = document.getElementById('cardList');
+  list.innerHTML = '';
+
+  sections.forEach((sec, i) => {
+    const card = document.createElement('div');
+    card.className = 's-card' + (i === activeIdx ? ' active' : '');
+
+    const angleVal = parseFloat(sec.crops.find(c => c.role === 'angle')?.value) || 0;
+    const isWu = angleVal > 0 && angleVal <= 34;
+
+    let html = `<div class="s-head">${sec.name}`;
+    if (angleVal) html += ` <span class="tag" style="background:${isWu?'var(--green)':'var(--accent)'};color:${isWu?'#000':'#fff'}">${isWu?'無障礙':'普通'}</span>`;
+    html += `</div><div class="s-body">`;
+
+    ROLES.forEach(r => {
+      const cr = sec.crops.find(c => c.role === r.role);
+      const val = cr ? cr.value : '';
+      html += `<div class="v-row">
+        <span class="dot" style="background:${r.color}">${r.label[0]}</span>
+        <span class="lbl">${r.label.substring(1)}</span>
+        <input type="number" step="any" value="${val}" data-sec="${i}" data-role="${r.role}">
+        <span class="u">${r.unit}</span>
+      </div>`;
+    });
+
+    html += `<div class="btn-row"><button class="btn btn-go" data-idx="${i}">📍 定位此段</button></div></div>`;
+    card.innerHTML = html;
+
+    card.querySelector('.s-head').addEventListener('click', () => {
+      activeIdx = (activeIdx === i) ? -1 : i;
+      renderCards();
+      if (activeIdx >= 0) panToSection(activeIdx);
+    });
+
+    card.querySelector('.btn-go').addEventListener('click', ev => {
+      ev.stopPropagation();
+      activeIdx = i;
+      renderCards();
+      panToSection(i);
+    });
+
+    card.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const si = parseInt(inp.dataset.sec);
+        const role = inp.dataset.role;
+        const cr = sections[si].crops.find(c => c.role === role);
+        if (cr) cr.value = inp.value;
+      });
+      inp.addEventListener('focus', ev => ev.stopPropagation());
+      inp.addEventListener('click', ev => ev.stopPropagation());
+    });
+
+    list.appendChild(card);
+  });
+}
+
+// ══════════════════════════════════════
+// CAD GENERATION (same engine as before)
+// ══════════════════════════════════════
+let cadEntities = [];
+let layers = {'0_DIM丈量':true,'0_Steel':true,'SUS-S':true,'0_繫件':true,'0_DIM':true,'0':true};
+const LC = {'0_DIM丈量':'#FF3333','0_Steel':'#78909C','SUS-S':'#4FC3F7','0_繫件':'#FF9800','0_DIM':'#a6e3a1','0':'#cdd6f4'};
+let darkBg = true, showGrid = true, cam = {x:0,y:0,zoom:1}, W, H;
+
+function getSecVals(sec) {
+  const v = {};
+  sec.crops.forEach(cr => { v[cr.role] = parseFloat(cr.value) || 0; });
+  return {name:sec.name, top:v.top||0, len:v.length||2745, steps:Math.round(v.steps)||9, angle:v.angle||32, first:v.first||0, bot:v.bottom||0};
+}
+
+function buildStair(s, ox, oy) {
+  const ents = [];
+  const rad = s.angle * Math.PI / 180;
+  const hRun = s.len * Math.cos(rad);
+  const remRise = s.len * Math.sin(rad);
+  const tw = hRun / s.steps;
+  const oH = remRise / s.steps;
+  let x = ox, y = oy;
+
+  // Bottom platform (only if > 0)
+  if (s.bot > 0) ents.push({l:'0',t:'L',d:[x-s.bot,y,x,y]});
+
+  // First riser (only if > 0)
+  if (s.first > 0) {
+    ents.push({l:'0_DIM丈量',t:'L',d:[x,y,x,y+s.first]});
+    y += s.first;
+  }
+  const Ax = x, Ay = y;
+
+  const nos = [];
+  for (let i = 0; i < s.steps; i++) {
+    ents.push({l:'0_DIM丈量',t:'L',d:[x,y,x+tw,y]});
+    nos.push({x,y});
+    x += tw;
+    ents.push({l:'0_DIM丈量',t:'L',d:[x,y,x,y+oH]});
+    y += oH;
+  }
+  const Bx = x, By = y;
+
+  // Top platform (only if > 0)
+  if (s.top > 0) ents.push({l:'0',t:'L',d:[x,y,x+s.top,y]});
+
+  // Diagonal A→B
+  ents.push({l:'0_DIM',t:'LD',d:[Ax,Ay,Bx,By]});
+
+  // ── Handrail ──
+  const rH=900,pW=20,pR=19,pOff=tw*0.5;
+  const posts = [];
+
+  // Bottom platform post: only if platform exists
+  if (s.bot > 0) posts.push({x:ox-s.bot*0.5,y:oy});
+
+  // Step posts (all nosings, top NOT included)
+  for(let i=0;i<nos.length;i++) posts.push({x:nos[i].x+pOff,y:nos[i].y});
+
+  // Draw posts
+  posts.forEach(pp=>{
+    const bx=pp.x,by=pp.y;
+    ents.push({l:'0_Steel',t:'R',d:[bx-pW/2,by,bx+pW/2,by,bx+pW/2,by+rH,bx-pW/2,by+rH]});
+    ents.push({l:'0_Steel',t:'R',d:[bx-30,by-5,bx+30,by-5,bx+30,by+5,bx-30,by+5]});
+    const pY=by+rH;
+    ents.push({l:'SUS-S',t:'A',d:[bx-6,pY,pR,90,270]});
+    ents.push({l:'SUS-S',t:'A',d:[bx+6,pY,pR,270,90]});
+    ents.push({l:'SUS-S',t:'L',d:[bx-6,pY+pR,bx+6,pY+pR]});
+    ents.push({l:'SUS-S',t:'L',d:[bx-6,pY-pR,bx+6,pY-pR]});
+    ents.push({l:'SUS-S',t:'L',d:[bx-pR-6,pY,bx+pR+6,pY]});
+    [[-20,-3],[-20,3],[20,-3],[20,3]].forEach(([a,b])=>{ents.push({l:'0_繫件',t:'A',d:[bx+a,by+b,3,0,360]});});
+    ents.push({l:'0_繫件',t:'L',d:[bx-25,by-5,bx+25,by-5]});
+    ents.push({l:'0_繫件',t:'L',d:[bx-25,by+5,bx+25,by+5]});
+    ents.push({l:'0_繫件',t:'L',d:[bx-25,by-5,bx-25,by+5]});
+    ents.push({l:'0_繫件',t:'L',d:[bx+25,by-5,bx+25,by+5]});
+    ents.push({l:'0_繫件',t:'L',d:[bx-pW/2,by,bx-pW/2,by+30]});
+    ents.push({l:'0_繫件',t:'L',d:[bx+pW/2,by,bx+pW/2,by+30]});
+  });
+
+  // Continuous handrail
+  if(posts.length>=2){
+    for(let i=0;i<posts.length-1;i++){
+      const x1=posts[i].x,y1=posts[i].y+rH,x2=posts[i+1].x,y2=posts[i+1].y+rH;
+      ents.push({l:'SUS-S',t:'L',d:[x1,y1+pR,x2,y2+pR]});
+      ents.push({l:'SUS-S',t:'L',d:[x1,y1-pR,x2,y2-pR]});
+      ents.push({l:'SUS-S',t:'L',d:[x1,posts[i].y+450,x2,posts[i+1].y+450]});
+    }
+    // Extend rail to top platform edge (or last step top if no platform)
+    const lp=posts[posts.length-1];
+    const topEdgeX = s.top > 0 ? Bx + s.top : Bx;
+    ents.push({l:'SUS-S',t:'L',d:[lp.x,lp.y+rH+pR,topEdgeX,By+rH+pR]});
+    ents.push({l:'SUS-S',t:'L',d:[lp.x,lp.y+rH-pR,topEdgeX,By+rH-pR]});
+    ents.push({l:'SUS-S',t:'L',d:[lp.x,lp.y+450,topEdgeX,By+450]});
+    // Bottom extension (only if bottom platform exists)
+    if (s.bot > 0) {
+      ents.push({l:'0',t:'L',d:[ox-s.bot,posts[0].y+rH,posts[0].x,posts[0].y+rH]});
+    }
+  } else if (posts.length === 1) {
+    // Single post: extend rail to top
+    const p = posts[0];
+    const topEdgeX = s.top > 0 ? Bx + s.top : Bx;
+    ents.push({l:'SUS-S',t:'L',d:[p.x,p.y+rH+pR,topEdgeX,By+rH+pR]});
+    ents.push({l:'SUS-S',t:'L',d:[p.x,p.y+rH-pR,topEdgeX,By+rH-pR]});
+    ents.push({l:'SUS-S',t:'L',d:[p.x,p.y+450,topEdgeX,By+450]});
+  }
+
+  // ── Dimensions ──
+  const off=100;
+  const totalRise = s.first + remRise;
+  // Overall width
+  const leftEdge = s.bot > 0 ? ox - s.bot : ox;
+  const rightEdge = s.top > 0 ? Bx + s.top : Bx;
+  ents.push({l:'0_DIM',t:'DH',d:[leftEdge,oy-off,rightEdge,oy-off],txt:Math.round(rightEdge-leftEdge)});
+  // Overall height
+  ents.push({l:'0_DIM',t:'DV',d:[rightEdge+off,oy,rightEdge+off,By],txt:Math.round(totalRise)});
+  // Slope A→B
+  ents.push({l:'0_DIM',t:'DS',d:[Ax,Ay,Bx,By],txt:Math.round(s.len)});
+  ents.push({l:'0_DIM',t:'DA',d:[Ax,Ay,s.angle]});
+  // First step (only if > 0)
+  if (s.first > 0) ents.push({l:'0_DIM',t:'DV',d:[ox-off*.5,oy,ox-off*.5,Ay],txt:Math.round(s.first)});
+  // Tread width
+  ents.push({l:'0_DIM',t:'DH',d:[Ax,Ay+off*.5,Ax+tw,Ay+off*.5],txt:tw.toFixed(1)});
+  // Top platform (only if > 0)
+  if (s.top > 0) ents.push({l:'0_DIM',t:'DH',d:[Bx,By+off*.6,Bx+s.top,By+off*.6],txt:Math.round(s.top)});
+  // Bottom platform (only if > 0)
+  if (s.bot > 0) ents.push({l:'0_DIM',t:'DH',d:[ox-s.bot,oy-off*.4,ox,oy-off*.4],txt:Math.round(s.bot)});
+  // Name label
+  ents.push({l:'0_DIM',t:'TXT',d:[ox+hRun*0.4,By+rH+200,s.name||'']});
+  return ents;
+}
+
+// Track each section's layout position for pan-to
+let sectionOrigins = []; // [{ox, oy}]
+
+function generateAll() {
+  cadEntities = [];
+  sectionOrigins = [];
+  const colW = 4500, rowH = 3500;
+  const cols = Math.min(sections.length, 4);
+  sections.forEach((sec, i) => {
+    const s = getSecVals(sec);
+    const ox = (i % cols) * colW;
+    const oy = -Math.floor(i / cols) * rowH;
+    sectionOrigins.push({ox, oy, s});
+    cadEntities.push(...buildStair(s, ox, oy));
+  });
+  document.getElementById('statInfo').textContent = `全部 ${sections.length} 段 | ${cadEntities.length}圖元`;
+  zoomFit();
+}
+
+function panToSection(idx) {
+  // Regenerate all first (in case values were edited)
+  generateAll();
+  // Then pan to the specific section
+  if (idx >= 0 && idx < sectionOrigins.length) {
+    const o = sectionOrigins[idx];
+    const s = o.s;
+    const rad = s.angle * Math.PI / 180;
+    const hRun = s.len * Math.cos(rad);
+    const totalRise = s.first + s.len * Math.sin(rad);
+    // Center camera on this section
+    cam.x = o.ox + hRun / 2;
+    cam.y = o.oy + totalRise / 2 + 400;
+    // Zoom to fit this section
+    const secW = hRun + s.bot + s.top + 300;
+    const secH = totalRise + 1200;
+    cam.zoom = Math.min((W - 100) / secW, (H - 100) / secH);
+    renderCad();
+    document.getElementById('statInfo').textContent = `${s.name} | ${s.steps}階 θ=${s.angle}° L=${s.len}`;
+  }
+}
+
+document.getElementById('btnGenAll').addEventListener('click', generateAll);
+
+// ── Export DXF / DWG ──
+async function exportFile(format) {
+  if (sections.length === 0) { alert('請先辨識手稿'); return; }
+
+  const btn = document.getElementById(format === 'dwg' ? 'btnExportDwg' : 'btnExportDxf');
+  const origText = btn.innerHTML;
+  btn.innerHTML = '<span class="spin" style="width:10px;height:10px;border-width:1.5px"></span> 匯出中...';
+  btn.disabled = true;
+
+  try {
+    const exportSections = sections.map(sec => {
+      const v = {};
+      sec.crops.forEach(cr => { v[cr.role] = parseFloat(cr.value) || 0; });
+      return {
+        name: sec.name,
+        top: v.top || 50,
+        length: v.length || 2745,
+        steps: Math.round(v.steps) || 9,
+        angle: v.angle || 32,
+        first_step: v.first || 160,
+        bottom: v.bottom || 395,
+      };
+    });
+
+    const response = await fetch('/export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sections: exportSections, format })
+    });
+
+    if (!response.ok) throw new Error('Server error ' + response.status);
+
+    const contentType = response.headers.get('Content-Type');
+    if (contentType && contentType.includes('json')) {
+      const data = await response.json();
+      throw new Error(data.error || 'Export failed');
+    }
+
+    // Download the file
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stair_export.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    document.getElementById('statInfo').textContent = `✅ ${format.toUpperCase()} 匯出完成`;
+  } catch (err) {
+    alert('匯出失敗: ' + err.message);
+    console.error(err);
+  } finally {
+    btn.innerHTML = origText;
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('btnExportDxf').addEventListener('click', () => exportFile('dxf'));
+document.getElementById('btnExportDwg').addEventListener('click', () => exportFile('dwg'));
+
+// ══════════════════════════════════════
+// CAD RENDERER
+// ══════════════════════════════════════
+const cadCanvas=document.getElementById('cadCanvas'),cadCtx=cadCanvas.getContext('2d'),viewport=document.getElementById('viewport');
+function resizeCad(){W=viewport.clientWidth;H=viewport.clientHeight;cadCanvas.width=W*devicePixelRatio;cadCanvas.height=H*devicePixelRatio;cadCanvas.style.width=W+'px';cadCanvas.style.height=H+'px';renderCad();}
+function w2s(a,b){return[(a-cam.x)*cam.zoom+W/2,-(b-cam.y)*cam.zoom+H/2];}
+function s2w(a,b){return[(a-W/2)/cam.zoom+cam.x,-((b-H/2)/cam.zoom)+cam.y];}
+
+function zoomFit(){if(!cadEntities.length)return;let a=1e9,b=1e9,c=-1e9,d=-1e9;cadEntities.forEach(e=>{if('L LD DH DV DS'.includes(e.t)){[0,2].forEach(i=>{a=Math.min(a,e.d[i]);c=Math.max(c,e.d[i]);});[1,3].forEach(i=>{b=Math.min(b,e.d[i]);d=Math.max(d,e.d[i]);});}else if(e.t==='A'){a=Math.min(a,e.d[0]-e.d[2]);c=Math.max(c,e.d[0]+e.d[2]);b=Math.min(b,e.d[1]-e.d[2]);d=Math.max(d,e.d[1]+e.d[2]);}else if(e.t==='R'){for(let i=0;i<e.d.length;i+=2){a=Math.min(a,e.d[i]);c=Math.max(c,e.d[i]);b=Math.min(b,e.d[i+1]);d=Math.max(d,e.d[i+1]);}}});const p=80;cam.zoom=Math.min((W-p*2)/(c-a||1),(H-p*2)/(d-b||1));cam.x=(a+c)/2;cam.y=(b+d)/2;renderCad();}
+
+function renderCad(){if(!W)return;const c=cadCtx;c.save();c.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);c.fillStyle=darkBg?'#0f172a':'#fff';c.fillRect(0,0,W,H);if(showGrid)dGrid(c);if(!cadEntities.length){c.fillStyle=darkBg?'#475569':'#999';c.font='16px "Microsoft JhengHei",sans-serif';c.textAlign='center';c.fillText('上傳手稿 → Claude 辨識 → 產出 CAD',W/2,H/2);c.textAlign='left';c.restore();return;}['0','0_DIM丈量','0_Steel','0_繫件','SUS-S','0_DIM'].forEach(l=>{if(!layers[l])return;cadEntities.forEach(e=>{if(e.l===l)dE(c,e,LC[l]);});});document.getElementById('zoomLabel').textContent=(cam.zoom*100).toFixed(cam.zoom<.1?2:0)+'%';c.restore();}
+
+function dGrid(c){const r=50/cam.zoom,m=Math.pow(10,Math.floor(Math.log10(r)));let s=m;if(r/m>5)s=m*10;else if(r/m>2)s=m*5;else if(r/m>1)s=m*2;const[a,b]=s2w(0,0),[d,e]=s2w(W,H);c.strokeStyle=darkBg?'rgba(51,65,85,.35)':'rgba(200,200,200,.4)';c.lineWidth=.5;c.beginPath();for(let x=Math.floor(a/s)*s;x<=d;x+=s){const[sx]=w2s(x,0);c.moveTo(sx,0);c.lineTo(sx,H);}for(let y=Math.floor(e/s)*s;y<=b;y+=s){const[,sy]=w2s(0,y);c.moveTo(0,sy);c.lineTo(W,sy);}c.stroke();}
+
+function dE(c,e,color){c.strokeStyle=color;c.fillStyle=color;c.lineWidth=1;switch(e.t){
+case'L':{const[x1,y1]=w2s(e.d[0],e.d[1]),[x2,y2]=w2s(e.d[2],e.d[3]);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();break;}
+case'LD':{const[x1,y1]=w2s(e.d[0],e.d[1]),[x2,y2]=w2s(e.d[2],e.d[3]);c.setLineDash([6,4]);c.lineWidth=.8;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.setLineDash([]);break;}
+case'A':{const[cx,cy]=w2s(e.d[0],e.d[1]);const r=e.d[2]*cam.zoom;if(r<.3)break;c.beginPath();c.arc(cx,cy,r,-e.d[4]*Math.PI/180,-e.d[3]*Math.PI/180,false);c.stroke();break;}
+case'R':{const p=[];for(let i=0;i<e.d.length;i+=2)p.push(w2s(e.d[i],e.d[i+1]));c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath();c.stroke();break;}
+case'TXT':{const[tx,ty]=w2s(e.d[0],e.d[1]);const fs=Math.max(10,Math.min(16,18*cam.zoom));c.font=`bold ${fs}px "Microsoft JhengHei",sans-serif`;c.fillStyle=darkBg?'#94a3b8':'#333';c.textAlign='center';c.fillText(e.d[2],tx,ty);c.textAlign='left';break;}
+case'DH':{const[x1,y1]=w2s(e.d[0],e.d[1]),[x2,y2]=w2s(e.d[2],e.d[3]);c.lineWidth=.6;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();dA(c,x1,y1,1,0);dA(c,x2,y2,-1,0);c.setLineDash([2,2]);c.beginPath();c.moveTo(x1,y1);c.lineTo(x1,y1-15);c.stroke();c.beginPath();c.moveTo(x2,y2);c.lineTo(x2,y2-15);c.stroke();c.setLineDash([]);if(e.txt!=null){const f=Math.max(7,Math.min(11,13*cam.zoom));c.font=`${f}px sans-serif`;c.textAlign='center';c.fillText(e.txt,(x1+x2)/2,y1-4);c.textAlign='left';}break;}
+case'DV':{const[x1,y1]=w2s(e.d[0],e.d[1]),[x2,y2]=w2s(e.d[2],e.d[3]);c.lineWidth=.6;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();dA(c,x1,y1,0,1);dA(c,x2,y2,0,-1);if(e.txt!=null){const f=Math.max(7,Math.min(11,13*cam.zoom));c.font=`${f}px sans-serif`;c.save();c.translate(x1-4,(y1+y2)/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText(e.txt,0,0);c.restore();c.textAlign='left';}break;}
+case'DS':{const[x1,y1]=w2s(e.d[0],e.d[1]),[x2,y2]=w2s(e.d[2],e.d[3]);const dx=x2-x1,dy=y2-y1,l=Math.sqrt(dx*dx+dy*dy)||1,nx=-dy/l*16,ny=dx/l*16;c.lineWidth=.6;c.setLineDash([4,3]);c.beginPath();c.moveTo(x1+nx,y1+ny);c.lineTo(x2+nx,y2+ny);c.stroke();c.setLineDash([]);if(e.txt!=null){const f=Math.max(8,Math.min(12,14*cam.zoom));c.font=`bold ${f}px sans-serif`;c.save();c.translate((x1+x2)/2+nx,(y1+y2)/2+ny);c.rotate(Math.atan2(dy,dx));c.textAlign='center';c.fillText('L='+e.txt,0,-4);c.restore();c.textAlign='left';}break;}
+case'DA':{const[cx,cy]=w2s(e.d[0],e.d[1]);const ang=e.d[2],r=Math.max(18,35*cam.zoom);c.lineWidth=1;c.beginPath();c.arc(cx,cy,r,-ang*Math.PI/180,0);c.stroke();const f=Math.max(8,Math.min(12,13*cam.zoom));c.font=`bold ${f}px sans-serif`;c.fillText(ang+'°',cx+r+3,cy-3);break;}
+}}
+function dA(c,x,y,dx,dy){const s=4;c.beginPath();c.moveTo(x,y);c.lineTo(x-dx*s+dy*s*.4,y-dy*s-dx*s*.4);c.moveTo(x,y);c.lineTo(x-dx*s-dy*s*.4,y-dy*s+dx*s*.4);c.stroke();}
+
+// Pan/Zoom
+let isPanning=false,lastM=[0,0];
+viewport.addEventListener('mousedown',e=>{isPanning=true;lastM=[e.clientX,e.clientY];viewport.classList.add('panning');});
+window.addEventListener('mousemove',e=>{if(isPanning){cam.x-=(e.clientX-lastM[0])/cam.zoom;cam.y+=(e.clientY-lastM[1])/cam.zoom;lastM=[e.clientX,e.clientY];renderCad();}const r=viewport.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(mx>=0&&my>=0&&mx<=W&&my<=H){const[wx,wy]=s2w(mx,my);document.getElementById('statCoord').textContent=`X:${wx.toFixed(0)} Y:${wy.toFixed(0)}`;}});
+window.addEventListener('mouseup',()=>{isPanning=false;viewport.classList.remove('panning');});
+viewport.addEventListener('wheel',e=>{e.preventDefault();const f=e.deltaY<0?1.15:1/1.15;const[wx,wy]=s2w(e.offsetX,e.offsetY);cam.zoom=Math.max(.001,Math.min(500,cam.zoom*f));const[nx,ny]=w2s(wx,wy);cam.x+=(e.offsetX-nx)/cam.zoom;cam.y-=(e.offsetY-ny)/cam.zoom;renderCad();},{passive:false});
+viewport.addEventListener('dblclick',e=>{const[wx,wy]=s2w(e.offsetX,e.offsetY);cam.zoom=Math.min(500,cam.zoom*2);const[nx,ny]=w2s(wx,wy);cam.x+=(e.offsetX-nx)/cam.zoom;cam.y-=(e.offsetY-ny)/cam.zoom;renderCad();});
+document.querySelectorAll('.tb[data-layer]').forEach(b=>{b.addEventListener('click',()=>{const l=b.dataset.layer;layers[l]=!layers[l];b.classList.toggle('on',layers[l]);renderCad();});});
+document.getElementById('btnDark').addEventListener('click',()=>{darkBg=!darkBg;document.getElementById('btnDark').classList.toggle('on',!darkBg);renderCad();});
+document.getElementById('btnGrid').addEventListener('click',()=>{showGrid=!showGrid;document.getElementById('btnGrid').classList.toggle('on',showGrid);renderCad();});
+document.getElementById('btnFit').addEventListener('click',zoomFit);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='f')zoomFit();});
+window.addEventListener('resize',resizeCad);
+setTimeout(resizeCad,50);
+</script>
+</body>
+</html>
