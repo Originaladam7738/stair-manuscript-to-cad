@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Parse DXF file to JSON for web viewer. Usage: python3 parse_dxf.py input.dxf output.json"""
-import sys, json, math, os, subprocess
+import sys, json, math, os, subprocess, shutil
 import ezdxf
 
 DXF_COLORS = {
@@ -215,10 +215,13 @@ def main():
         if not os.path.exists(dxf_path):
             dir_path = os.path.dirname(os.path.abspath(input_file))
             fname = os.path.basename(input_file)
-            subprocess.run([
-                'docker','run','--rm','-v',f'{dir_path}:/data',
-                'kuzoncby/libredwg','sh','-c',f'cd /data && dwg2dxf "{fname}"'
-            ], timeout=30, capture_output=True)
+            if shutil.which('dwg2dxf'):
+                subprocess.run(['dwg2dxf', fname], cwd=dir_path, timeout=30, capture_output=True)
+            else:
+                subprocess.run([
+                    'docker','run','--rm','-v',f'{dir_path}:/data',
+                    'kuzoncby/libredwg','sh','-c',f'cd /data && dwg2dxf "{fname}"'
+                ], timeout=30, capture_output=True)
             dxf_path = os.path.join(dir_path, fname.rsplit('.',1)[0] + '.dxf')
         if not os.path.exists(dxf_path):
             json.dump({'error':'DWG→DXF conversion failed'}, open(output_file,'w'))

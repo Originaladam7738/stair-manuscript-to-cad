@@ -12,10 +12,19 @@ const { execFile, spawn } = require('child_process');
 
 const PORT = 3847;
 const DIR = __dirname;
-const CLAUDE_CLI = path.join(
-  process.env.HOME || '/Users/' + require('os').userInfo().username,
-  '.nvm/versions/node/v22.18.0/lib/node_modules/@anthropic-ai/claude-code/cli.js'
-);
+const CLAUDE_CLI = (() => {
+  if (process.env.CLAUDE_CLI_PATH) return process.env.CLAUDE_CLI_PATH;
+  // Global npm install (container)
+  const g = '/usr/local/lib/node_modules/@anthropic-ai/claude-code/cli.js';
+  if (fs.existsSync(g)) return g;
+  // NVM local dev
+  const nvm = path.join(
+    process.env.HOME || '/root',
+    '.nvm/versions/node/v22.18.0/lib/node_modules/@anthropic-ai/claude-code/cli.js'
+  );
+  if (fs.existsSync(nvm)) return nvm;
+  return 'claude'; // fallback: hope it's in PATH
+})();
 const MIME = {
   '.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css',
   '.json':'application/json','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png',
@@ -267,11 +276,19 @@ img.save("${tmp}", "JPEG", quality=75)
         let outFile=tmpDxf, outName='stair_export.dxf', outMime='application/dxf';
         if (format === 'dwg') {
           await new Promise((resolve, reject) => {
-            execFile('docker',['run','--rm','-v',`${DIR}:/data`,'kuzoncby/libredwg','sh','-c','cd /data && dxf2dwg _tmp_export.dxf'],
-              {timeout:30000,cwd:DIR}, (err) => {
+            const hasDirect = fs.existsSync('/usr/local/bin/dxf2dwg') || fs.existsSync('/usr/bin/dxf2dwg');
+            if (hasDirect) {
+              execFile('dxf2dwg',[tmpDxf],{timeout:30000,cwd:DIR},(err)=>{
                 if(err) reject(new Error('DWG convert: '+err.message.substring(0,200)));
                 else resolve();
               });
+            } else {
+              execFile('docker',['run','--rm','-v',`${DIR}:/data`,'kuzoncby/libredwg','sh','-c','cd /data && dxf2dwg _tmp_export.dxf'],
+                {timeout:30000,cwd:DIR},(err)=>{
+                  if(err) reject(new Error('DWG convert: '+err.message.substring(0,200)));
+                  else resolve();
+                });
+            }
           });
           outFile=tmpDwg; outName='stair_export.dwg'; outMime='application/dwg';
         }

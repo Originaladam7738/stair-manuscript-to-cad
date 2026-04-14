@@ -6,7 +6,7 @@ Outputs JSON template that can be used to generate new stair CAD files.
 Usage: python3 extract_template.py input.dxf output.json
        python3 extract_template.py input.dwg output.json  (requires docker libredwg)
 """
-import sys, json, math, os, subprocess, tempfile
+import sys, json, math, os, subprocess, tempfile, shutil
 import ezdxf
 
 def extract(dxf_path):
@@ -169,10 +169,13 @@ def main():
             # Try docker conversion
             dir_path = os.path.dirname(os.path.abspath(input_file))
             fname = os.path.basename(input_file)
-            subprocess.run([
-                'docker', 'run', '--rm', '-v', f'{dir_path}:/data',
-                'kuzoncby/libredwg', 'sh', '-c', f'cd /data && dwg2dxf "{fname}"'
-            ], timeout=30, capture_output=True)
+            if shutil.which('dwg2dxf'):
+                subprocess.run(['dwg2dxf', fname], cwd=dir_path, timeout=30, capture_output=True)
+            else:
+                subprocess.run([
+                    'docker', 'run', '--rm', '-v', f'{dir_path}:/data',
+                    'kuzoncby/libredwg', 'sh', '-c', f'cd /data && dwg2dxf "{fname}"'
+                ], timeout=30, capture_output=True)
             dxf_path = os.path.join(dir_path, fname.replace('.dwg', '.dxf').replace('.DWG', '.dxf'))
         if not os.path.exists(dxf_path):
             print(json.dumps({'error': 'Failed to convert DWG to DXF'}))

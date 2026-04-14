@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+_tmp_*
+*.DS_Store
+.git/
+.claude/
+dwg_data.json
+stair_data.json
+stair_cad_data.json
+stair_analysis.html
+stair_compare.html
+dwg_viewer.html
+微丘樓梯0114.dwg
+微丘樓梯0114.dxf

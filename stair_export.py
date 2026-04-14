@@ -221,7 +221,9 @@ def main():
             msp.add_text(f'{slope_len:.1f}', dxfattribs={'layer':'0_DIM','insert':(mid_sx, mid_sy+40),'height':30})
             add_hdim(msp, (P3x, P3y), (P4x, P4y), off*0.8)
             add_vdim(msp, (P4x, By), (P4x, P3y), off)
-            msp.add_text(f'{ag}\u00b0', dxfattribs={'layer':'0_DIM','insert':(P3x+30, P3y-30),'height':30})
+            # Inner angle: 180 - stair angle (measured below rail at P3)
+            inner_ang = 180 - ag
+            msp.add_text(f'{inner_ang}\u00b0', dxfattribs={'layer':'0_DIM','insert':(P3x+30, P3y-40),'height':30})
         msp.add_text(f'{ag} deg', dxfattribs={'layer':'0_DIM','insert':(Ax+80, Ay-30),'height':50})
         msp.add_text(nm, dxfattribs={'layer':'0_DIM','insert':(ox+hr*0.4, By+900),'height':80})
 

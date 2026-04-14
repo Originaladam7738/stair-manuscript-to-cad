@@ -1,0 +1,17 @@
+services:
+  stair:
+    build: .
+    container_name: stair-cad
+    ports:
+      - "3847:3847"
+    volumes:
+      # 持久化容器內 Claude 設定
+      - claude-config:/root/.claude
+      # 共享宿主機 Claude 憑證（macOS keychain 匯出）
+      - ./測試集:/app/測試集
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    restart: unless-stopped
+
+volumes:
+  claude-config:

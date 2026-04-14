@@ -1046,8 +1046,9 @@ function buildStair(s, ox, oy) {
     // 5. Right vertical: top floor → rail at P3
     ents.push({l:'0_DIM',t:'DV2',d:[By, P3y, P4x + dimOff],txt:Math.round(P3y - By)});
 
-    // 6. Angle at P3
-    ents.push({l:'0_DIM',t:'DA',d:[P3x, P3y, s.angle]});
+    // 6. Angle at P3: inner angle between horizontal rail underside and slope rail underside
+    // = 180 - stair angle (e.g. 32° stair → 148° handrail angle)
+    ents.push({l:'0_DIM',t:'DA',d:[P3x, P3y-11, 180-s.angle]});
   }
   // Name label
   ents.push({l:'0_DIM',t:'TXT',d:[ox+hRun*0.4,By+900,s.name||'']});
@@ -1243,7 +1244,22 @@ case'TXT':{const[tx,ty]=w2s(e.d[0],e.d[1]);const fs=Math.max(10,Math.min(16,18*c
 case'DH':{const[x1,y1]=w2s(e.d[0],e.d[1]),[x2,y2]=w2s(e.d[2],e.d[3]);c.lineWidth=.6;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();dA(c,x1,y1,1,0);dA(c,x2,y2,-1,0);c.setLineDash([2,2]);c.beginPath();c.moveTo(x1,y1);c.lineTo(x1,y1-15);c.stroke();c.beginPath();c.moveTo(x2,y2);c.lineTo(x2,y2-15);c.stroke();c.setLineDash([]);if(e.txt!=null){const f=Math.max(7,Math.min(11,13*cam.zoom));c.font=`${f}px sans-serif`;c.textAlign='center';c.fillText(e.txt,(x1+x2)/2,y1-4);c.textAlign='left';}break;}
 case'DV':{const[x1,y1]=w2s(e.d[0],e.d[1]),[x2,y2]=w2s(e.d[2],e.d[3]);c.lineWidth=.6;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();dA(c,x1,y1,0,1);dA(c,x2,y2,0,-1);if(e.txt!=null){const f=Math.max(7,Math.min(11,13*cam.zoom));c.font=`${f}px sans-serif`;c.save();c.translate(x1-4,(y1+y2)/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText(e.txt,0,0);c.restore();c.textAlign='left';}break;}
 case'DS':{const[x1,y1]=w2s(e.d[0],e.d[1]),[x2,y2]=w2s(e.d[2],e.d[3]);const dx=x2-x1,dy=y2-y1,l=Math.sqrt(dx*dx+dy*dy)||1,nx=-dy/l*16,ny=dx/l*16;c.lineWidth=.6;c.setLineDash([4,3]);c.beginPath();c.moveTo(x1+nx,y1+ny);c.lineTo(x2+nx,y2+ny);c.stroke();c.setLineDash([]);if(e.txt!=null){const f=Math.max(8,Math.min(12,14*cam.zoom));c.font=`bold ${f}px sans-serif`;c.save();c.translate((x1+x2)/2+nx,(y1+y2)/2+ny);c.rotate(Math.atan2(dy,dx));c.textAlign='center';c.fillText('L='+e.txt,0,-4);c.restore();c.textAlign='left';}break;}
-case'DA':{const[cx,cy]=w2s(e.d[0],e.d[1]);const ang=e.d[2],r=Math.max(18,35*cam.zoom);c.lineWidth=1;c.beginPath();c.arc(cx,cy,r,-ang*Math.PI/180,0);c.stroke();const f=Math.max(8,Math.min(12,13*cam.zoom));c.font=`bold ${f}px sans-serif`;c.fillText(ang+'°',cx+r+3,cy-3);break;}
+case'DA':{
+  // Angle arc: d=[cx, cy, angle]
+  // Draws arc below the rail junction: from slope direction (left-down) to horizontal (right)
+  const[cx,cy]=w2s(e.d[0],e.d[1]);const ang=e.d[2];
+  const r=Math.max(20,40*cam.zoom);c.lineWidth=1;
+  // The slope goes down-left at stairAngle below horizontal
+  // Inner angle = 180-stairAngle, measured from slope underside to horizontal underside
+  // In screen coords (Y flipped): horizontal=0°, slope goes up-left
+  const stairAng = (180 - ang) * Math.PI / 180; // stair angle in radians
+  // Arc from slope direction (π - stairAng from horizontal) to 0 (horizontal right)
+  c.beginPath();c.arc(cx, cy, r, 0, stairAng, false);c.stroke();
+  const f=Math.max(8,Math.min(12,13*cam.zoom));c.font=`bold ${f}px sans-serif`;
+  // Text at midpoint of arc
+  const midA = stairAng / 2;
+  c.fillText(ang+'°', cx + r*Math.cos(midA) + 5, cy + r*Math.sin(midA) + 4);
+  break;}
 case'DV2':{ // Vertical dim: d=[y1, y2, dimLineX], extension lines from geometry
   const [sy1]=w2s(0,e.d[0]),[sy2]=w2s(0,e.d[1]);const y1=sy1[1]||w2s(0,e.d[0])[1],y2=w2s(0,e.d[1])[1];
   const dx=w2s(e.d[2],0)[0];
