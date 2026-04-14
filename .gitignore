@@ -1,4 +1,5 @@
 node_modules/
+__pycache__/
 _tmp_*
 *.DS_Store
 .claude/

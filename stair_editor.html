@@ -8,7 +8,13 @@
 :root{--bg:#0f172a;--panel:#1e293b;--border:#334155;--accent:#3b82f6;--green:#22c55e;--red:#ef4444;--yellow:#eab308;--orange:#f97316;--pink:#ec4899;--purple:#a855f7;--cyan:#4fc3f7;--text:#e2e8f0;--dim:#64748b}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
-#app{display:flex;height:100vh}
+#app{display:flex;flex-direction:column;height:100vh}
+#tab-bar{height:36px;background:var(--panel);border-bottom:2px solid var(--border);display:flex;align-items:center;padding:0 10px;gap:4px;flex-shrink:0}
+#tab-bar button{background:transparent;border:1px solid transparent;color:var(--dim);padding:5px 16px;border-radius:6px 6px 0 0;cursor:pointer;font-size:.85em;font-weight:600;transition:.15s}
+#tab-bar button:hover{color:var(--text);background:rgba(255,255,255,.04)}
+#tab-bar button.active{color:var(--cyan);background:var(--bg);border-color:var(--border);border-bottom-color:var(--bg)}
+.mode-panel{display:none;flex:1;overflow:hidden}
+.mode-panel.active{display:flex}
 
 #left{width:460px;min-width:400px;display:flex;flex-direction:column;border-right:2px solid var(--border)}
 #left-head{height:44px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 14px;font-weight:700;color:var(--cyan);gap:8px;flex-shrink:0}
@@ -18,15 +24,223 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg)
 
 #uploadZone{border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:.2s;margin-bottom:12px}
 #uploadZone:hover,#uploadZone.drag{border-color:var(--accent);background:rgba(59,130,246,.08)}
+#templateZone:hover{border-color:var(--accent);background:rgba(59,130,246,.05)}
 #uploadZone .icon{font-size:2.5em;margin-bottom:4px}
 #uploadZone p{color:var(--dim);font-size:.85em}
 
 #imgPreview{display:none;position:relative;margin-bottom:12px;border-radius:8px;overflow:hidden;border:1px solid var(--border);cursor:pointer}
 #imgPreview img{width:100%;display:block}
 
-#statusBox{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:.85em;display:none;line-height:1.5}
+#statusBox{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:10px 0;font-size:.85em;display:none;line-height:1.5}
 #statusBox .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--cyan);border-radius:50%;animation:sp .6s linear infinite;margin-right:6px;vertical-align:middle}
 @keyframes sp{to{transform:rotate(360deg)}}
+
+/* ── Pixel Loading Scene ── */
+/* ═══ Pixel Loading — Foreground + Background Theater ═══ */
+.px-stage{height:100px;margin:10px 0 4px;border-radius:8px;overflow:hidden;position:relative;image-rendering:pixelated}
+
+/* ── Background env layer: cycles through themes ── */
+.px-bg{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease}
+.px-bg.active{opacity:1}
+.px-bg::before{content:'';position:absolute;bottom:0;left:0;right:0;height:10px;z-index:1}
+.px-bg::after{content:'';position:absolute;bottom:10px;left:0;right:0;height:2px;z-index:1}
+
+/* ── Foreground: always visible builder + stairs ── */
+.px-fg{position:absolute;inset:0;z-index:10}
+/* ground on fg so it's always crisp */
+.px-fg::before{content:'';position:absolute;bottom:0;left:0;right:0;height:10px;z-index:1;background:#2d6a4f80}
+
+/* stairs (always present) */
+.px-fg .fg-stairs{position:absolute;bottom:10px;right:24px;display:flex;align-items:flex-end;z-index:2}
+.px-fg .fg-st{background:#78909c;width:14px}
+.fg-st:nth-child(1){height:8px}.fg-st:nth-child(2){height:14px}
+.fg-st:nth-child(3){height:20px}.fg-st:nth-child(4){height:26px}
+.fg-st:nth-child(5){height:32px}.fg-st:nth-child(6){height:38px}
+/* rail */
+.px-fg .fg-rail{position:absolute;right:24px;bottom:10px;width:84px;height:48px;z-index:2}
+.fg-rail::before{content:'';position:absolute;bottom:0;left:0;width:84px;height:2px;background:#4fc3f7;transform-origin:bottom left;transform:rotate(-25deg)}
+.fg-rail::after{content:'';position:absolute;bottom:0;right:0;width:2px;height:38px;background:#4fc3f7}
+
+/* builder sprite */
+.fg-man{position:absolute;bottom:10px;width:16px;height:24px;z-index:12}
+.fg-man::before{content:'';position:absolute;width:16px;height:24px;image-rendering:pixelated;background:
+  linear-gradient(to right,transparent 4px,#f97316 4px 12px,transparent 12px) no-repeat 0 0/16px 4px,
+  linear-gradient(to right,transparent 4px,#fbbf24 4px 12px,transparent 12px) no-repeat 0 4px/16px 4px,
+  linear-gradient(to right,transparent 2px,#3b82f6 2px 14px,transparent 14px) no-repeat 0 8px/16px 8px,
+  linear-gradient(to right,transparent 2px,#1e293b 2px 6px,transparent 6px 10px,#1e293b 10px 14px,transparent 14px) no-repeat 0 16px/16px 4px,
+  linear-gradient(to right,#854d0e 0 6px,transparent 6px 10px,#854d0e 10px 16px) no-repeat 0 20px/16px 4px}
+/*
+  Stair geometry (right:24px, 6 steps x 14px wide):
+  Step 1: center=100%-101px, top at bottom:18px
+  Step 2: center=100%-87px,  top at bottom:24px
+  Step 3: center=100%-73px,  top at bottom:30px
+  Step 4: center=100%-59px,  top at bottom:36px
+  Step 5: center=100%-45px,  top at bottom:42px
+  Step 6: center=100%-31px,  top at bottom:48px
+  Builder 16px wide → left = center - 8
+*/
+/* Trip variant: walk→trip at step 1→fall→lie→getup→walkoff */
+.fg-man.trip{animation:fg-trip var(--px-speed, 10s) linear infinite}
+@keyframes fg-trip{
+  0%{left:-20px;bottom:10px;transform:rotate(0)}
+  35%{left:calc(100% - 116px);bottom:10px;transform:rotate(0)}
+  /* stumble on step 1 */
+  42%{left:calc(100% - 100px);bottom:30px;transform:rotate(-25deg)}
+  48%{left:calc(100% - 75px);bottom:14px;transform:rotate(-75deg)}
+  52%{left:calc(100% - 70px);bottom:10px;transform:rotate(-90deg)}
+  68%{left:calc(100% - 70px);bottom:10px;transform:rotate(-90deg)}
+  74%{left:calc(100% - 70px);bottom:10px;transform:rotate(0)}
+  100%{left:calc(100% + 24px);bottom:10px;transform:rotate(0)}
+}
+/* Success variant: walk→hop up each step→celebrate→walkoff */
+.fg-man.success{animation:fg-success var(--px-speed, 10s) linear infinite}
+@keyframes fg-success{
+  0%{left:-20px;bottom:10px;transform:rotate(0)}
+  /* walk to stairs */
+  32%{left:calc(100% - 116px);bottom:10px;transform:rotate(0)}
+  /* hop onto step 1: jump arc */
+  35%{left:calc(100% - 112px);bottom:30px;transform:rotate(0)}
+  37%{left:calc(100% - 109px);bottom:18px;transform:rotate(0)}
+  /* hop onto step 2 */
+  40%{left:calc(100% - 100px);bottom:36px;transform:rotate(0)}
+  42%{left:calc(100% - 95px);bottom:24px;transform:rotate(0)}
+  /* hop onto step 3 */
+  45%{left:calc(100% - 86px);bottom:42px;transform:rotate(0)}
+  47%{left:calc(100% - 81px);bottom:30px;transform:rotate(0)}
+  /* hop onto step 4 */
+  50%{left:calc(100% - 72px);bottom:48px;transform:rotate(0)}
+  52%{left:calc(100% - 67px);bottom:36px;transform:rotate(0)}
+  /* hop onto step 5 */
+  55%{left:calc(100% - 58px);bottom:54px;transform:rotate(0)}
+  57%{left:calc(100% - 53px);bottom:42px;transform:rotate(0)}
+  /* hop onto step 6 */
+  60%{left:calc(100% - 44px);bottom:60px;transform:rotate(0)}
+  62%{left:calc(100% - 39px);bottom:48px;transform:rotate(0)}
+  /* celebrate: big jump! */
+  66%{left:calc(100% - 39px);bottom:48px;transform:rotate(0)}
+  70%{left:calc(100% - 39px);bottom:68px;transform:rotate(0)}
+  74%{left:calc(100% - 39px);bottom:48px;transform:rotate(0)}
+  78%{left:calc(100% - 39px);bottom:48px;transform:rotate(0)}
+  /* walk off right along top */
+  100%{left:calc(100% + 24px);bottom:48px;transform:rotate(0)}
+}
+/* burst symbols on trip */
+.fg-pop{position:absolute;z-index:13;font-size:10px;font-weight:900;font-family:'Courier New';opacity:0}
+.fg-pop.trip{animation:fg-pop-trip var(--px-speed, 10s) linear infinite}
+.fg-pop:nth-child(4){color:#fbbf24}.fg-pop:nth-child(5){color:#ef4444;animation-delay:.15s}.fg-pop:nth-child(6){color:#4fc3f7;animation-delay:.3s}
+@keyframes fg-pop-trip{
+  0%,44%{opacity:0;top:35px;left:calc(100% - 80px)}
+  50%{opacity:1;top:18px;left:calc(100% - 90px);transform:rotate(-10deg) scale(1)}
+  58%{opacity:1;top:6px;left:calc(100% - 100px);transform:rotate(-30deg) scale(1.3)}
+  64%{opacity:0;top:0;transform:scale(.5)}
+  100%{opacity:0}
+}
+/* celebrate symbols on success */
+.fg-pop.success{animation:fg-pop-ok var(--px-speed, 10s) linear infinite}
+@keyframes fg-pop-ok{
+  0%,66%{opacity:0;top:30px;left:calc(100% - 45px)}
+  71%{opacity:1;top:12px;left:calc(100% - 50px);transform:rotate(10deg) scale(1.2)}
+  77%{opacity:0;top:2px;transform:scale(.5) rotate(25deg)}
+  100%{opacity:0}
+}
+/* click easter egg: sparkle burst */
+.fg-spark{position:absolute;z-index:15;width:4px;height:4px;border-radius:50%;pointer-events:none;animation:fg-spark .6s ease-out forwards}
+@keyframes fg-spark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(0)}}
+/* speed indicator */
+.px-speed-tag{position:absolute;top:4px;right:6px;z-index:20;font-size:7px;font-family:'Courier New';font-weight:700;color:#fff8;opacity:0;transition:opacity .5s;pointer-events:none}
+.px-speed-tag.show{opacity:1}
+
+/* ═══ Background Environments ═══ */
+
+/* Env 1: Starry night */
+.bg-night{background:linear-gradient(0deg,#1a1a2e,#16213e 40%,#0f3460)}
+.bg-night::before{background:#2d6a4f}.bg-night::after{background:#40916c}
+.bg-night .e-star{position:absolute;width:2px;height:2px;background:#fbbf24;animation:e-twk 1.5s ease-in-out infinite alternate}
+@keyframes e-twk{0%{opacity:.2;transform:scale(1)}100%{opacity:1;transform:scale(1.5)}}
+.bg-night .e-shoot{position:absolute;width:3px;height:3px;background:#fef3c7;box-shadow:-3px 1px 0 1px #fef3c788,-6px 2px 0 0 #fef3c744;opacity:0;animation:e-shoot 6s linear infinite 2s}
+@keyframes e-shoot{0%{left:85%;top:8px;opacity:0}5%{opacity:1}18%{left:35%;top:32px;opacity:0}100%{opacity:0}}
+
+/* Env 2: Sunny day + clouds */
+.bg-day{background:linear-gradient(0deg,#87ceeb,#b0e0ff 50%,#87ceeb)}
+.bg-day::before{background:#4ade80}.bg-day::after{background:#86efac}
+.bg-day .e-sun{position:absolute;top:10px;right:30px;width:14px;height:14px;border-radius:50%;background:#fbbf24;box-shadow:0 0 10px #fde68a}
+.bg-day .e-cloud{position:absolute;top:16px;z-index:0;animation:e-drift 10s linear infinite}
+.e-cloud::before{content:'';position:absolute;width:22px;height:4px;background:#fff;top:4px;box-shadow:4px -4px 0 #fff}
+.e-cloud::after{content:'';position:absolute;width:12px;height:4px;background:#fff;top:0;left:4px}
+.bg-day .e-cloud2{position:absolute;top:28px;z-index:0;animation:e-drift 14s linear infinite 4s}
+.e-cloud2::before{content:'';position:absolute;width:16px;height:4px;background:#ffffffcc;top:4px;box-shadow:2px -4px 0 #ffffffcc}
+.e-cloud2::after{content:'';position:absolute;width:8px;height:4px;background:#ffffffcc;top:0;left:3px}
+@keyframes e-drift{0%{left:-30px}100%{left:calc(100% + 30px)}}
+/* flowers */
+.bg-day .e-fl{position:absolute;bottom:10px;z-index:2;width:6px;height:12px}
+.e-fl::before{content:'';position:absolute;bottom:0;left:1px;width:4px;height:8px;background:#22c55e}
+.e-fl::after{content:'';position:absolute;top:0;width:6px;height:6px;border-radius:50%}
+
+/* Env 3: Cat chases butterfly (day) */
+.bg-cat{background:linear-gradient(0deg,#87ceeb,#c3e0ff 50%,#87ceeb)}
+.bg-cat::before{background:#4ade80}.bg-cat::after{background:#86efac}
+.bg-cat .e-sun{position:absolute;top:12px;left:20px;width:12px;height:12px;border-radius:50%;background:#fbbf24;box-shadow:0 0 8px #fde68a}
+.bg-cat .e-bf{position:absolute;bottom:50px;z-index:3;animation:e-bf 7s ease-in-out infinite}
+.e-bf::before,.e-bf::after{content:'';position:absolute;width:5px;height:5px;border-radius:50%;animation:e-wing .2s ease-in-out infinite alternate}
+.e-bf::before{left:0;background:#ec4899}.e-bf::after{left:6px;background:#a855f7}
+@keyframes e-wing{0%{transform:scaleY(1)}100%{transform:scaleY(.3)}}
+@keyframes e-bf{0%{left:20%;bottom:50px}25%{left:40%;bottom:62px}50%{left:60%;bottom:45px}75%{left:50%;bottom:58px}100%{left:75%;bottom:50px}}
+.bg-cat .e-cat{position:absolute;bottom:10px;width:20px;height:12px;z-index:3;animation:e-chase 7s ease-in-out infinite;transform:scaleX(-1)}
+.e-cat::before{content:'';position:absolute;width:20px;height:12px;image-rendering:pixelated;background:
+  linear-gradient(to right,transparent 0,#f97316 0 4px,transparent 4px 12px,#f97316 12px 16px,transparent 16px) no-repeat 0 0/20px 3px,
+  linear-gradient(to right,#fb923c 0 16px,transparent 16px) no-repeat 0 3px/20px 5px,
+  linear-gradient(to right,#ea580c 0 3px,transparent 3px 5px,#ea580c 5px 8px,transparent 8px 12px,#ea580c 12px 15px,transparent 15px 17px,#ea580c 17px 20px) no-repeat 0 8px/20px 4px}
+.e-cat::after{content:'';position:absolute;left:16px;top:0;width:4px;height:6px;background:#ea580c;animation:e-tail .4s ease-in-out infinite alternate;transform-origin:bottom}
+@keyframes e-chase{0%{left:15%}25%{left:35%}50%{left:55%}75%{left:45%}100%{left:70%}}
+@keyframes e-tail{0%{transform:rotate(-20deg)}100%{transform:rotate(30deg)}}
+
+/* Env 4: Moonlit night + fireflies */
+.bg-moon{background:linear-gradient(0deg,#1a1a2e,#0f172a 40%,#0c0a1f)}
+.bg-moon::before{background:#1e3a2e}.bg-moon::after{background:#2d5a3e}
+.bg-moon .e-moon{position:absolute;top:12px;left:35%;width:12px;height:12px;border-radius:50%;background:#e2e8f0;box-shadow:0 0 8px #e2e8f066}
+.bg-moon .e-star{position:absolute;width:2px;height:2px;background:#fbbf24;animation:e-twk 1.5s ease-in-out infinite alternate}
+.bg-moon .e-ff{position:absolute;width:2px;height:2px;border-radius:50%;z-index:3}
+.e-ff::after{content:'';position:absolute;width:6px;height:6px;left:-2px;top:-2px;border-radius:50%;background:radial-gradient(#fef08a,transparent);animation:e-glow .8s ease-in-out infinite alternate}
+@keyframes e-glow{0%{opacity:.2;transform:scale(.5)}100%{opacity:1;transform:scale(1.5)}}
+.e-ff:nth-child(5){bottom:30px;left:20%;animation:e-f1 3s ease-in-out infinite alternate}
+.e-ff:nth-child(6){bottom:42px;left:50%;animation:e-f2 4s ease-in-out infinite alternate}
+.e-ff:nth-child(7){bottom:25px;left:70%;animation:e-f3 3.5s ease-in-out infinite alternate}
+.e-ff:nth-child(8){bottom:38px;left:38%;animation:e-f1 2.8s ease-in-out infinite alternate .5s}
+.e-ff:nth-child(9){bottom:48px;left:62%;animation:e-f2 3.2s ease-in-out infinite alternate 1s}
+@keyframes e-f1{0%{transform:translate(0,0)}100%{transform:translate(8px,-6px)}}
+@keyframes e-f2{0%{transform:translate(0,0)}100%{transform:translate(-6px,-8px)}}
+@keyframes e-f3{0%{transform:translate(0,0)}100%{transform:translate(5px,5px)}}
+
+/* Env 5: Dusk — black cat stroll */
+.bg-dusk{background:linear-gradient(0deg,#2d1b4e,#4a2060 40%,#7b2d8e 70%,#c5396a)}
+.bg-dusk::before{background:#3a5a4a}.bg-dusk::after{background:#4a7a5a}
+.bg-dusk .e-star{position:absolute;width:2px;height:2px;background:#fbbf24;opacity:.5;animation:e-twk 2s ease-in-out infinite alternate}
+.bg-dusk .e-cat2{position:absolute;bottom:10px;width:18px;height:12px;z-index:3;animation:e-stroll 8s ease-in-out infinite}
+.e-cat2::before{content:'';position:absolute;width:18px;height:12px;image-rendering:pixelated;background:
+  linear-gradient(to right,transparent 0,#334155 0 4px,transparent 4px 10px,#334155 10px 14px,transparent 14px) no-repeat 0 0/18px 3px,
+  linear-gradient(to right,#1e293b 0 14px,transparent 14px) no-repeat 0 3px/18px 5px,
+  linear-gradient(to right,transparent 2px,#4ade80 2px 4px,transparent 4px 8px,#4ade80 8px 10px,transparent 10px) no-repeat 0 3px/18px 2px,
+  linear-gradient(to right,#0f172a 0 3px,transparent 3px 5px,#0f172a 5px 8px,transparent 8px 10px,#0f172a 10px 13px,transparent 13px 15px,#0f172a 15px 18px) no-repeat 0 8px/18px 4px}
+.e-cat2::after{content:'';position:absolute;left:-4px;top:0;width:4px;height:6px;background:#1e293b;animation:e-tail .5s ease-in-out infinite alternate;transform-origin:bottom}
+@keyframes e-stroll{0%{left:-20px}30%{left:40%}42%{left:40%}100%{left:calc(100% + 20px)}}
+.bg-dusk .e-q{position:absolute;bottom:28px;font-size:10px;font-weight:900;font-family:'Courier New';color:#fbbf24;opacity:0;animation:e-q 8s linear infinite}
+@keyframes e-q{0%,29%{opacity:0;left:48%}33%,40%{opacity:1;left:48%}44%{opacity:0}100%{opacity:0}}
+
+/* Env 6: Sunrise + birds */
+.bg-sunrise{background:linear-gradient(0deg,#f0c27f,#fc8d5c 40%,#87ceeb)}
+.bg-sunrise::before{background:#4ade80}.bg-sunrise::after{background:#86efac}
+.bg-sunrise .e-sun{position:absolute;bottom:14px;left:15%;width:18px;height:18px;border-radius:50%;background:#fbbf24;box-shadow:0 0 14px #fde68a}
+.bg-sunrise .e-bird{position:absolute;z-index:3;width:8px;height:6px}
+.e-bird::before{content:'';position:absolute;width:8px;height:6px;image-rendering:pixelated;background:linear-gradient(to right,transparent 3px,#1e293b 3px 5px,transparent 5px) no-repeat 0 2px/8px 4px}
+.e-bird::after{content:'';position:absolute;top:0;width:8px;height:3px;image-rendering:pixelated;background:linear-gradient(to right,#475569 0 2px,transparent 2px 6px,#475569 6px 8px) no-repeat;animation:e-flap .25s ease-in-out infinite alternate}
+@keyframes e-flap{0%{transform:scaleY(1)}100%{transform:scaleY(-1)}}
+.e-bird:nth-child(2){animation:e-fly 6s linear infinite;top:22px}
+.e-bird:nth-child(3){animation:e-fly 6s linear infinite .7s;top:16px}
+.e-bird:nth-child(4){animation:e-fly 6s linear infinite 1.4s;top:28px}
+@keyframes e-fly{0%{left:-10px}100%{left:calc(100% + 10px)}}
+
+/* Progress text */
+.px-text{font-family:'Courier New',monospace;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--cyan);margin-top:4px;image-rendering:pixelated}
 
 .sec-label{font-size:.78em;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px;font-weight:600}
 
@@ -61,24 +275,72 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg)
 .tb-sep{width:1px;height:18px;background:var(--border)}
 .lswatch{width:10px;height:10px;border-radius:2px;display:inline-block}
 .tb-label{font-size:.78em;color:var(--dim)}
+
+/* ═══ DWG Viewer Tab ═══ */
+#dwg-panel{display:flex;flex:1;overflow:hidden}
+#dwg-sidebar{width:260px;min-width:260px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+#dwg-sidebar.collapsed{width:40px;min-width:40px}
+#dwg-sidebar.collapsed .dwg-sb-body,#dwg-sidebar.collapsed .dwg-sb-title span{display:none}
+.dwg-sb-head{height:40px;display:flex;align-items:center;padding:0 10px;border-bottom:1px solid var(--border);gap:6px}
+.dwg-sb-title{font-weight:600;font-size:.85em;white-space:nowrap}
+.dwg-sb-title span{color:var(--cyan)}
+.dwg-sb-body{flex:1;overflow-y:auto;padding:8px;font-size:.82em}
+.dwg-sb-body::-webkit-scrollbar{width:5px}
+.dwg-sb-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.dwg-layer{display:flex;align-items:center;padding:3px 6px;border-radius:4px;cursor:pointer;font-size:.82em;gap:6px}
+.dwg-layer:hover{background:rgba(255,255,255,.05)}
+.dwg-layer .eye{width:16px;text-align:center;opacity:.7;font-size:.8em;cursor:pointer}.dwg-layer .eye.off{opacity:.25}
+.dwg-layer .swatch{width:12px;height:12px;border-radius:2px;flex-shrink:0}
+.dwg-layer .lname{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dwg-layer .lcnt{font-size:.7em;color:var(--dim);min-width:24px;text-align:right}
+.dwg-info{display:flex;justify-content:space-between;font-size:.78em;padding:2px 6px}
+.dwg-info .il{color:var(--dim)}.dwg-info .iv{color:var(--green)}
+#dwg-main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#dwg-toolbar{height:40px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 10px;gap:5px;flex-shrink:0}
+#dwg-viewport{flex:1;position:relative;overflow:hidden;cursor:grab}
+#dwg-viewport.panning{cursor:grabbing}
+#dwg-canvas{position:absolute;top:0;left:0}
+#dwg-statusbar{height:24px;background:var(--panel);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 12px;font-size:.72em;color:var(--dim);gap:14px;flex-shrink:0}
+#dwg-minimap{position:absolute;bottom:10px;right:10px;width:160px;height:100px;background:var(--panel);border:1px solid var(--border);border-radius:6px;overflow:hidden;z-index:50}
+#dwg-mmCanvas{width:100%;height:100%}
+#dwg-mmViewbox{position:absolute;border:1.5px solid var(--red);pointer-events:none}
+#dwg-drop{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;background:var(--bg)}
+#dwg-drop .icon{font-size:4em;margin-bottom:10px;opacity:.5}
+#dwg-drop p{color:var(--dim);font-size:.9em}
+#dwg-drop.drag{background:rgba(59,130,246,.08);border:2px dashed var(--accent)}
+#dwg-drop input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="app">
 
+<div id="tab-bar">
+  <button class="active" data-mode="manuscript">📐 手稿辨識</button>
+  <button data-mode="dwgviewer">📂 DWG 瀏覽</button>
+</div>
+
+<div id="mode-manuscript" class="mode-panel active">
 <div id="left">
 <div id="left-head">📐 手稿辨識 → CAD</div>
 <div id="left-body">
 
 <div id="uploadZone">
   <div class="icon">📷</div>
-  <p><b>點擊上傳</b>或拖曳手稿照片（可多選）<br>多張圖片並行辨識，大幅縮短等待時間</p>
+  <p><b>點擊或拖曳</b>手稿照片（可多選）<br>支援 JPG / PNG / PDF，多檔並行辨識</p>
 </div>
-<input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+<input type="file" id="fileInput" accept="image/*,.pdf" multiple style="position:absolute;opacity:0;width:0;height:0;pointer-events:none">
 
-<div id="imgPreview" title="點擊重新上傳" style="display:none">
+<div id="imgPreview" style="display:none;margin-bottom:12px">
   <div id="imgGrid" style="display:flex;flex-wrap:wrap;gap:4px"></div>
 </div>
+
+<div class="sec-label">欄杆範本 (DWG/DXF)</div>
+<div id="templateZone" style="border:1px dashed var(--border);border-radius:8px;padding:10px 14px;margin-bottom:10px;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:8px">
+  <span>📎</span>
+  <span style="font-size:.82em">點擊或拖曳 DWG/DXF 範本</span>
+  <span id="templateName" style="font-size:.78em;color:var(--green);margin-left:auto;display:none"></span>
+</div>
+<input type="file" id="templateInput" accept=".dwg,.dxf" style="position:absolute;opacity:0;width:0;height:0;pointer-events:none">
 
 <div id="statusBox"></div>
 
@@ -99,6 +361,7 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg)
   <button class="tb on" data-layer="0_DIM丈量"><span class="lswatch" style="background:#FF3333"></span>階梯</button>
   <button class="tb on" data-layer="0_Steel"><span class="lswatch" style="background:#78909C"></span>立柱</button>
   <button class="tb on" data-layer="SUS-S"><span class="lswatch" style="background:#4FC3F7"></span>扶手</button>
+  <button class="tb on" data-layer="0_Hardware"><span class="lswatch" style="background:#FFC107"></span>支架</button>
   <button class="tb on" data-layer="0_繫件"><span class="lswatch" style="background:#FF9800"></span>繫件</button>
   <button class="tb on" data-layer="0_DIM"><span class="lswatch" style="background:#A6E3A1"></span>標註</button>
   <button class="tb on" data-layer="0"><span class="lswatch" style="background:#CDD6F4"></span>平台</button>
@@ -119,7 +382,62 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg)
 </div>
 </div>
 
+</div><!-- /mode-manuscript -->
+
+<div id="mode-dwgviewer" class="mode-panel">
+<div id="dwg-panel">
+  <div id="dwg-sidebar">
+    <div class="dwg-sb-head">
+      <button class="tb" id="dwg-toggleSB">☰</button>
+      <div class="dwg-sb-title"><span>圖層管理</span></div>
+    </div>
+    <div class="dwg-sb-body">
+      <div id="dwg-fileInfo"></div>
+      <div style="padding:4px 6px;margin:6px 0"><input id="dwg-layerSearch" placeholder="搜尋圖層..." style="width:100%;padding:4px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:.85em;outline:none"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 6px">
+        <span class="sec-label" style="margin:0">圖層 <span id="dwg-layerCount"></span></span>
+        <button class="tb" id="dwg-toggleAll" style="font-size:.7em;padding:2px 6px">全開/關</button>
+      </div>
+      <div id="dwg-layerList"></div>
+    </div>
+  </div>
+  <div id="dwg-main">
+    <div id="dwg-toolbar">
+      <button class="tb" id="dwg-btnFit">🔲 全圖</button>
+      <button class="tb" id="dwg-btnZoomIn">+</button>
+      <button class="tb" id="dwg-btnZoomOut">-</button>
+      <div class="tb-sep"></div>
+      <button class="tb on" id="dwg-btnGrid">⊞</button>
+      <button class="tb on" id="dwg-btnDims">標註</button>
+      <button class="tb on" id="dwg-btnText">文字</button>
+      <button class="tb" id="dwg-btnDark">🌓</button>
+      <div class="tb-sep"></div>
+      <button class="tb" id="dwg-btnMeasure">📏 測量</button>
+      <div class="tb-sep"></div>
+      <span class="tb-label" id="dwg-zoomDisplay">100%</span>
+      <div style="flex:1"></div>
+      <button class="tb" id="dwg-btnNewFile" style="background:var(--accent);border-color:var(--accent);color:#fff">📂 開啟其他檔案</button>
+    </div>
+    <div id="dwg-viewport">
+      <canvas id="dwg-canvas"></canvas>
+      <div id="dwg-minimap"><canvas id="dwg-mmCanvas"></canvas><div id="dwg-mmViewbox"></div></div>
+      <div id="dwg-drop">
+        <div class="icon">📐</div>
+        <p><b>點擊或拖曳</b> DWG / DXF 檔案<br>支援瀏覽、圖層管理、測量</p>
+        <input type="file" id="dwg-fileInput" accept=".dwg,.dxf">
+      </div>
+    </div>
+    <div id="dwg-statusbar">
+      <span id="dwg-statCoord">X: 0  Y: 0</span>
+      <span id="dwg-statEntities"></span>
+      <span id="dwg-statVisible"></span>
+      <span id="dwg-statMeasure"></span>
+    </div>
+  </div>
 </div>
+</div><!-- /mode-dwgviewer -->
+
+</div><!-- /app -->
 
 <script>
 /* ================================================================
@@ -127,19 +445,163 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg)
    Upload manuscript → Claude API vision → parse JSON → CAD
    ================================================================ */
 
-// ── Upload ──
+// ── Upload: manuscripts ──
 const uploadZone = document.getElementById('uploadZone');
 const fileInput = document.getElementById('fileInput');
 const statusBox = document.getElementById('statusBox');
 
-uploadZone.addEventListener('click', () => fileInput.click());
-document.getElementById('imgPreview').addEventListener('click', () => fileInput.click());
-['dragover','dragenter'].forEach(ev => uploadZone.addEventListener(ev, e => { e.preventDefault(); uploadZone.classList.add('drag'); }));
-['dragleave','drop'].forEach(ev => uploadZone.addEventListener(ev, e => { e.preventDefault(); uploadZone.classList.remove('drag'); }));
-uploadZone.addEventListener('drop', e => { if(e.dataTransfer.files.length) processFiles(e.dataTransfer.files); });
-fileInput.addEventListener('change', () => { if(fileInput.files.length) processFiles(fileInput.files); });
+let isProcessing = false;
+uploadZone.addEventListener('click', () => { fileInput.value = ''; fileInput.click(); });
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); uploadZone.classList.add('drag'); });
+uploadZone.addEventListener('dragenter', e => { e.preventDefault(); e.stopPropagation(); uploadZone.classList.add('drag'); });
+uploadZone.addEventListener('dragleave', e => { e.preventDefault(); e.stopPropagation(); uploadZone.classList.remove('drag'); });
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); e.stopPropagation(); uploadZone.classList.remove('drag');
+  if (e.dataTransfer.files.length && !isProcessing) processFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length && !isProcessing) processFiles(fileInput.files);
+});
+document.getElementById('imgPreview').addEventListener('click', () => {
+  if (!isProcessing) { fileInput.value = ''; fileInput.click(); }
+});
 
-function setStatus(html) { statusBox.style.display = 'block'; statusBox.innerHTML = html; }
+// ── Upload: template ──
+const templateZone = document.getElementById('templateZone');
+const templateInput = document.getElementById('templateInput');
+
+templateZone.addEventListener('click', (e) => { if (e.target !== templateInput) { templateInput.value = ''; templateInput.click(); } });
+templateZone.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); templateZone.style.borderColor = 'var(--accent)'; });
+templateZone.addEventListener('dragenter', e => { e.preventDefault(); e.stopPropagation(); });
+templateZone.addEventListener('dragleave', e => { e.preventDefault(); e.stopPropagation(); templateZone.style.borderColor = ''; });
+templateZone.addEventListener('drop', e => {
+  e.preventDefault(); e.stopPropagation(); templateZone.style.borderColor = '';
+  const file = e.dataTransfer.files[0];
+  if (file && (file.name.endsWith('.dwg') || file.name.endsWith('.dxf'))) loadTemplate(file);
+  else alert('請上傳 .dwg 或 .dxf 檔案');
+});
+templateInput.addEventListener('change', () => { if (templateInput.files[0]) loadTemplate(templateInput.files[0]); });
+
+/* Foreground HTML (always visible): builder + stairs */
+const PX_FG = `<div class="px-fg">
+  <div class="fg-stairs"><div class="fg-st"></div><div class="fg-st"></div><div class="fg-st"></div><div class="fg-st"></div><div class="fg-st"></div><div class="fg-st"></div></div>
+  <div class="fg-rail"></div>
+  <div class="fg-man trip"></div>
+  <div class="fg-pop trip">*</div><div class="fg-pop trip">!</div><div class="fg-pop trip">@</div>
+  <div class="px-speed-tag"></div>
+</div>`;
+/* Background environments (cycle in order) */
+const PX_BGS = [
+  `<div class="px-bg bg-night">
+    <div class="e-star" style="top:10px;left:18%"></div><div class="e-star" style="top:16px;left:45%;animation-delay:.5s"></div>
+    <div class="e-star" style="top:8px;left:72%;animation-delay:1s"></div><div class="e-star" style="top:20px;left:32%;animation-delay:.3s"></div>
+    <div class="e-star" style="top:12px;left:88%;animation-delay:.7s"></div>
+    <div class="e-shoot"></div>
+  </div>`,
+  `<div class="px-bg bg-day">
+    <div class="e-sun"></div><div class="e-cloud"></div><div class="e-cloud2"></div>
+    <div class="e-fl" style="left:18%"><div style="position:absolute;top:0;width:6px;height:6px;border-radius:50%;background:#ec4899"></div></div>
+    <div class="e-fl" style="left:50%"><div style="position:absolute;top:0;width:6px;height:6px;border-radius:50%;background:#fbbf24"></div></div>
+    <div class="e-fl" style="left:76%"><div style="position:absolute;top:0;width:6px;height:6px;border-radius:50%;background:#a78bfa"></div></div>
+  </div>`,
+  `<div class="px-bg bg-cat">
+    <div class="e-sun"></div>
+    <div class="e-bf"></div><div class="e-cat"></div>
+  </div>`,
+  `<div class="px-bg bg-moon">
+    <div class="e-moon"></div>
+    <div class="e-star" style="top:8px;left:15%"></div><div class="e-star" style="top:18px;left:60%;animation-delay:.4s"></div>
+    <div class="e-star" style="top:10px;left:82%;animation-delay:.8s"></div><div class="e-star" style="top:22px;left:40%;animation-delay:.2s"></div>
+    <div class="e-ff"></div><div class="e-ff"></div><div class="e-ff"></div><div class="e-ff"></div><div class="e-ff"></div>
+  </div>`,
+  `<div class="px-bg bg-dusk">
+    <div class="e-star" style="top:8px;left:70%"></div><div class="e-star" style="top:14px;left:85%;animation-delay:.5s"></div>
+    <div class="e-star" style="top:18px;left:55%;animation-delay:1s"></div>
+    <div class="e-cat2"></div><div class="e-q">?</div>
+  </div>`,
+  `<div class="px-bg bg-sunrise">
+    <div class="e-sun"></div>
+    <div class="e-bird"></div><div class="e-bird"></div><div class="e-bird"></div>
+  </div>`,
+];
+let pxTimer = null, pxIdx = 0, pxVariantTimer = null, pxSpeed = 10;
+const PX_OK_SYMS = [['!','V','~'],['o','k','!'],['Y','A','Y']];
+const PX_FAIL_SYMS = [['*','!','@'],['#','?','!'],['x','!','*']];
+const PX_SPARK_COLORS = ['#ef4444','#fbbf24','#4fc3f7','#22c55e','#ec4899','#a78bfa','#f97316'];
+
+function pxSetVariant(fg) {
+  if (!fg) return;
+  const isTrip = Math.random() < 0.5;
+  const man = fg.querySelector('.fg-man');
+  const pops = fg.querySelectorAll('.fg-pop');
+  if (!man) return;
+  man.className = 'fg-man ' + (isTrip ? 'trip' : 'success');
+  const syms = isTrip ? PX_FAIL_SYMS[Math.floor(Math.random()*PX_FAIL_SYMS.length)]
+                      : PX_OK_SYMS[Math.floor(Math.random()*PX_OK_SYMS.length)];
+  pops.forEach((p, i) => { p.className = 'fg-pop ' + (isTrip ? 'trip' : 'success'); p.textContent = syms[i] || ''; });
+}
+
+function pxSpawnSparks(stage, x, y) {
+  for (let i = 0; i < 6; i++) {
+    const sp = document.createElement('div');
+    sp.className = 'fg-spark';
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 12 + Math.random() * 20;
+    sp.style.cssText = `left:${x}px;top:${y}px;background:${PX_SPARK_COLORS[Math.floor(Math.random()*PX_SPARK_COLORS.length)]};--sx:${Math.cos(angle)*dist}px;--sy:${Math.sin(angle)*dist}px`;
+    stage.appendChild(sp);
+    setTimeout(() => sp.remove(), 700);
+  }
+}
+
+function setStatus(html, showPixel) {
+  statusBox.style.display = 'block';
+  if (pxTimer) { clearInterval(pxTimer); pxTimer = null; }
+  if (pxVariantTimer) { clearInterval(pxVariantTimer); pxVariantTimer = null; }
+  if (!showPixel) {
+    statusBox.innerHTML = `<div class="px-text">${html}</div>`;
+    return;
+  }
+  pxIdx = 0; pxSpeed = 10;
+  let stageHTML = '<div class="px-stage" style="--px-speed:10s">';
+  PX_BGS.forEach((bg, i) => { stageHTML += bg.replace('px-bg','px-bg' + (i===0?' active':'')); });
+  stageHTML += PX_FG + '</div>';
+  statusBox.innerHTML = stageHTML + `<div class="px-text">${html}</div>`;
+  const stage = statusBox.querySelector('.px-stage');
+  const fg = stage.querySelector('.px-fg');
+  // Initial random variant
+  pxSetVariant(fg);
+  // Cycle backgrounds
+  pxTimer = setInterval(() => {
+    const bgs = statusBox.querySelectorAll('.px-bg');
+    if (!bgs.length) return;
+    bgs.forEach(b => b.classList.remove('active'));
+    pxIdx = (pxIdx + 1) % bgs.length;
+    bgs[pxIdx].classList.add('active');
+  }, 8000);
+  // Randomly switch trip/success each loop
+  pxVariantTimer = setInterval(() => pxSetVariant(fg), pxSpeed * 1000);
+  // Click: sparkles easter egg + slow down
+  stage.addEventListener('click', (e) => {
+    const r = stage.getBoundingClientRect();
+    pxSpawnSparks(stage, e.clientX - r.left, e.clientY - r.top);
+    pxSpeed = Math.min(pxSpeed + 1.5, 30);
+    stage.style.setProperty('--px-speed', pxSpeed + 's');
+    const tag = stage.querySelector('.px-speed-tag');
+    if (tag) { tag.textContent = pxSpeed <= 10 ? '' : 'x' + (10/pxSpeed).toFixed(1); tag.classList.add('show'); setTimeout(()=>tag.classList.remove('show'),1500); }
+    clearInterval(pxVariantTimer); pxVariantTimer = setInterval(() => pxSetVariant(fg), pxSpeed * 1000);
+  });
+  // Right-click: speed up
+  stage.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
+    pxSpawnSparks(stage, e.clientX - r.left, e.clientY - r.top);
+    pxSpeed = Math.max(pxSpeed - 1.5, 2);
+    stage.style.setProperty('--px-speed', pxSpeed + 's');
+    const tag = stage.querySelector('.px-speed-tag');
+    if (tag) { tag.textContent = 'x' + (10/pxSpeed).toFixed(1); tag.classList.add('show'); setTimeout(()=>tag.classList.remove('show'),1500); }
+    clearInterval(pxVariantTimer); pxVariantTimer = setInterval(() => pxSetVariant(fg), pxSpeed * 1000);
+  });
+}
 
 // ── State ──
 let sections = [];
@@ -190,29 +652,45 @@ function parseSections(parsed, fileLabel) {
 }
 
 async function processFiles(fileList) {
+  if (isProcessing) return;
+  isProcessing = true;
   const files = Array.from(fileList);
+  console.log('[processFiles] called with', files.length, 'files:', files.map(f=>f.name));
+  if (!files.length) { isProcessing = false; return; }
   const startTime = Date.now();
 
-  // Show image previews
-  uploadZone.style.display = 'none';
-  const grid = document.getElementById('imgGrid');
-  grid.innerHTML = '';
-  files.forEach(f => {
-    const img = document.createElement('img');
-    img.src = URL.createObjectURL(f);
-    img.style.cssText = 'height:80px;border-radius:4px;border:1px solid var(--border)';
-    grid.appendChild(img);
-  });
-  document.getElementById('imgPreview').style.display = 'block';
-
-  setStatus(`<span class="spin"></span> 上傳 ${files.length} 張圖片...`);
-
   try {
+    // Show file previews
+    uploadZone.style.display = 'none';
+    const grid = document.getElementById('imgGrid');
+    grid.innerHTML = '';
+    files.forEach(f => {
+      if (f.type === 'application/pdf') {
+        const div = document.createElement('div');
+        div.style.cssText = 'height:80px;width:70px;border-radius:4px;border:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.7em;color:var(--dim)';
+        div.innerHTML = `<span style="font-size:2em">📄</span>PDF`;
+        grid.appendChild(div);
+      } else {
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(f);
+        img.style.cssText = 'height:80px;border-radius:4px;border:1px solid var(--border)';
+        grid.appendChild(img);
+      }
+    });
+    document.getElementById('imgPreview').style.display = 'block';
+
+    const pdfCount = files.filter(f => f.type === 'application/pdf').length;
+    const imgCount = files.length - pdfCount;
+    const desc = [imgCount && `${imgCount}張圖片`, pdfCount && `${pdfCount}個PDF`].filter(Boolean).join(' + ');
+    setStatus(`<span class="spin"></span>上傳 ${desc}...${pdfCount ? ' (PDF轉圖中)' : ''}`, true);
+
     // Step 1: Upload all files to server (convert to base64 for JSON transport)
+    console.log('[processFiles] reading files as base64...');
     const fileData = await Promise.all(files.map(async f => ({
       name: f.name,
       data: await readFileAsDataURL(f),
     })));
+    console.log('[processFiles] uploading to server...', fileData.map(f => f.name));
 
     const uploadResp = await fetch('/upload', {
       method: 'POST',
@@ -220,13 +698,14 @@ async function processFiles(fileList) {
       body: JSON.stringify({files: fileData}),
     });
     const uploadResult = await uploadResp.json();
+    console.log('[processFiles] upload result:', uploadResult);
     if (!uploadResult.success) throw new Error('Upload failed: ' + uploadResult.error);
 
     const serverFiles = uploadResult.files;
 
     // Step 2: Fire ALL recognition requests in PARALLEL
-    setStatus(`<span class="spin"></span> ${files.length} 張並行辨識中... <span id="elapsed">0s</span>
-      <div id="fileProgress" style="margin-top:6px"></div>`);
+    setStatus(`${files.length} 張並行辨識中... <span id="elapsed">0s</span>
+      <div id="fileProgress" style="margin-top:6px"></div>`, true);
 
     const elTimer = setInterval(() => {
       const el = document.getElementById('elapsed');
@@ -274,14 +753,21 @@ async function processFiles(fileList) {
     await Promise.all(promises);
     clearInterval(elTimer);
 
-    // Merge all results
+    // Merge all results — no file prefix, just use the section names from Claude
     sections = [];
-    const label = files.length > 1;
     fileStatus.forEach((fs, i) => {
       if (fs.result && fs.result.length) {
-        const fileLabel = label ? files[i].name.replace(/\.[^.]+$/, '') : '';
-        sections.push(...parseSections(fs.result, fileLabel));
+        sections.push(...parseSections(fs.result, ''));
       }
+    });
+
+    // Sort by floor name so same floors are grouped together
+    // Extract floor key: "B3F-1" → "B3F", "14F2" → "14F"
+    sections.sort((a, b) => {
+      const fa = a.name.replace(/[-]\d+$/, '').replace(/\d+$/, m => m.padStart(3, '0'));
+      const fb = b.name.replace(/[-]\d+$/, '').replace(/\d+$/, m => m.padStart(3, '0'));
+      if (fa !== fb) return fa.localeCompare(fb);
+      return a.name.localeCompare(b.name);
     });
 
     const elapsed = Math.round((Date.now() - startTime) / 1000);
@@ -296,7 +782,9 @@ async function processFiles(fileList) {
 
   } catch (err) {
     setStatus(`<span style="color:var(--red)">辨識失敗: ${err.message}</span><br><span style="color:var(--dim);font-size:.8em">請確認 stair_server.js 正在運行: <code>node stair_server.js</code></span>`);
-    console.error(err);
+    console.error('[processFiles] error:', err);
+  } finally {
+    isProcessing = false;
   }
 }
 
@@ -371,8 +859,8 @@ function renderCards() {
 // CAD GENERATION (same engine as before)
 // ══════════════════════════════════════
 let cadEntities = [];
-let layers = {'0_DIM丈量':true,'0_Steel':true,'SUS-S':true,'0_繫件':true,'0_DIM':true,'0':true};
-const LC = {'0_DIM丈量':'#FF3333','0_Steel':'#78909C','SUS-S':'#4FC3F7','0_繫件':'#FF9800','0_DIM':'#a6e3a1','0':'#cdd6f4'};
+let layers = {'0_DIM丈量':true,'0_Steel':true,'SUS-S':true,'0_繫件':true,'0_DIM':true,'0':true,'0_Hardware':true};
+const LC = {'0_DIM丈量':'#FF3333','0_Steel':'#78909C','SUS-S':'#4FC3F7','0_繫件':'#FF9800','0_DIM':'#a6e3a1','0':'#cdd6f4','0_Hardware':'#FFC107'};
 let darkBg = true, showGrid = true, cam = {x:0,y:0,zoom:1}, W, H;
 
 function getSecVals(sec) {
@@ -416,124 +904,226 @@ function buildStair(s, ox, oy) {
   // Diagonal A→B
   ents.push({l:'0_DIM',t:'LD',d:[Ax,Ay,Bx,By]});
 
-  // ── Handrail ──
-  const rH=900,pW=20,pR=19,pOff=tw*0.5;
-  const posts = [];
+  // ── Handrail (A柱/B柱 pattern from 9F-2.dwg) ──
+  // A柱: 0_Steel post(20x750) + base plate(100x5) + 0_繫件 + 0_Hardware bracket
+  // B柱: 0_DIM double vertical lines(820+809) + SUS-S pipe cross-section
+  // Pattern: bottom platform=A, top platform=A, middle=ABBABB...
+  const pR=19, pOff=tw*0.5;
 
-  // Bottom platform post: only if platform exists
-  if (s.bot > 0) posts.push({x:ox-s.bot*0.5,y:oy});
+  // Build post position list with type
+  const posts = []; // {x, y, type:'A'|'B'}
+  const hasPlatformPost = s.bot > 0;
 
-  // Step posts (all nosings, top NOT included)
-  for(let i=0;i<nos.length;i++) posts.push({x:nos[i].x+pOff,y:nos[i].y});
+  // Bottom platform post (A柱) = ABB sequence position 0
+  if (hasPlatformPost) posts.push({x:ox-s.bot*0.5, y:oy, type:'A'});
 
-  // Draw posts
-  posts.forEach(pp=>{
-    const bx=pp.x,by=pp.y;
-    ents.push({l:'0_Steel',t:'R',d:[bx-pW/2,by,bx+pW/2,by,bx+pW/2,by+rH,bx-pW/2,by+rH]});
-    ents.push({l:'0_Steel',t:'R',d:[bx-30,by-5,bx+30,by-5,bx+30,by+5,bx-30,by+5]});
-    const pY=by+rH;
-    ents.push({l:'SUS-S',t:'A',d:[bx-6,pY,pR,90,270]});
-    ents.push({l:'SUS-S',t:'A',d:[bx+6,pY,pR,270,90]});
-    ents.push({l:'SUS-S',t:'L',d:[bx-6,pY+pR,bx+6,pY+pR]});
-    ents.push({l:'SUS-S',t:'L',d:[bx-6,pY-pR,bx+6,pY-pR]});
-    ents.push({l:'SUS-S',t:'L',d:[bx-pR-6,pY,bx+pR+6,pY]});
-    [[-20,-3],[-20,3],[20,-3],[20,3]].forEach(([a,b])=>{ents.push({l:'0_繫件',t:'A',d:[bx+a,by+b,3,0,360]});});
-    ents.push({l:'0_繫件',t:'L',d:[bx-25,by-5,bx+25,by-5]});
-    ents.push({l:'0_繫件',t:'L',d:[bx-25,by+5,bx+25,by+5]});
-    ents.push({l:'0_繫件',t:'L',d:[bx-25,by-5,bx-25,by+5]});
-    ents.push({l:'0_繫件',t:'L',d:[bx+25,by-5,bx+25,by+5]});
-    ents.push({l:'0_繫件',t:'L',d:[bx-pW/2,by,bx-pW/2,by+30]});
-    ents.push({l:'0_繫件',t:'L',d:[bx+pW/2,by,bx+pW/2,by+30]});
-  });
-
-  // Continuous handrail
-  if(posts.length>=2){
-    for(let i=0;i<posts.length-1;i++){
-      const x1=posts[i].x,y1=posts[i].y+rH,x2=posts[i+1].x,y2=posts[i+1].y+rH;
-      ents.push({l:'SUS-S',t:'L',d:[x1,y1+pR,x2,y2+pR]});
-      ents.push({l:'SUS-S',t:'L',d:[x1,y1-pR,x2,y2-pR]});
-      ents.push({l:'SUS-S',t:'L',d:[x1,posts[i].y+450,x2,posts[i+1].y+450]});
-    }
-    // Extend rail to top platform edge (or last step top if no platform)
-    const lp=posts[posts.length-1];
-    const topEdgeX = s.top > 0 ? Bx + s.top : Bx;
-    ents.push({l:'SUS-S',t:'L',d:[lp.x,lp.y+rH+pR,topEdgeX,By+rH+pR]});
-    ents.push({l:'SUS-S',t:'L',d:[lp.x,lp.y+rH-pR,topEdgeX,By+rH-pR]});
-    ents.push({l:'SUS-S',t:'L',d:[lp.x,lp.y+450,topEdgeX,By+450]});
-    // Bottom extension (only if bottom platform exists)
-    if (s.bot > 0) {
-      ents.push({l:'0',t:'L',d:[ox-s.bot,posts[0].y+rH,posts[0].x,posts[0].y+rH]});
-    }
-  } else if (posts.length === 1) {
-    // Single post: extend rail to top
-    const p = posts[0];
-    const topEdgeX = s.top > 0 ? Bx + s.top : Bx;
-    ents.push({l:'SUS-S',t:'L',d:[p.x,p.y+rH+pR,topEdgeX,By+rH+pR]});
-    ents.push({l:'SUS-S',t:'L',d:[p.x,p.y+rH-pR,topEdgeX,By+rH-pR]});
-    ents.push({l:'SUS-S',t:'L',d:[p.x,p.y+450,topEdgeX,By+450]});
+  // Step posts: continue ABB from platform post
+  // If platform exists: platform=A(pos0), step0=B(pos1), step1=B(pos2), step2=A(pos3)...
+  // If no platform: step0=A(pos0), step1=B(pos1), step2=B(pos2)...
+  {
+    const n = nos.length;
+    const offset = hasPlatformPost ? 1 : 0; // platform already took pos 0
+    const total = n + offset; // total posts in ABB sequence
+    const pat = [];
+    for (let i=0; i<n; i++) pat.push((i+offset)%3===0?'A':'B');
+    // Force last step = A
+    if (n>=2) pat[n-1]='A';
+    if (n>=3 && pat[n-2]==='A') pat[n-2]='B';
+    // Fix BBB sequences
+    for (let i=1; i<n-1; i++) { if(pat[i-1]==='B'&&pat[i]==='B'&&pat[i+1]==='B') pat[i]='A'; }
+    for (let i=0; i<n; i++) posts.push({x:nos[i].x+pOff, y:nos[i].y, type:pat[i]});
   }
 
-  // ── Dimensions ──
-  const off=100;
-  const totalRise = s.first + remRise;
-  // Overall width
-  const leftEdge = s.bot > 0 ? ox - s.bot : ox;
-  const rightEdge = s.top > 0 ? Bx + s.top : Bx;
-  ents.push({l:'0_DIM',t:'DH',d:[leftEdge,oy-off,rightEdge,oy-off],txt:Math.round(rightEdge-leftEdge)});
-  // Overall height
-  ents.push({l:'0_DIM',t:'DV',d:[rightEdge+off,oy,rightEdge+off,By],txt:Math.round(totalRise)});
-  // Slope A→B
-  ents.push({l:'0_DIM',t:'DS',d:[Ax,Ay,Bx,By],txt:Math.round(s.len)});
-  ents.push({l:'0_DIM',t:'DA',d:[Ax,Ay,s.angle]});
-  // First step (only if > 0)
-  if (s.first > 0) ents.push({l:'0_DIM',t:'DV',d:[ox-off*.5,oy,ox-off*.5,Ay],txt:Math.round(s.first)});
-  // Tread width
-  ents.push({l:'0_DIM',t:'DH',d:[Ax,Ay+off*.5,Ax+tw,Ay+off*.5],txt:tw.toFixed(1)});
-  // Top platform (only if > 0)
-  if (s.top > 0) ents.push({l:'0_DIM',t:'DH',d:[Bx,By+off*.6,Bx+s.top,By+off*.6],txt:Math.round(s.top)});
-  // Bottom platform (only if > 0)
-  if (s.bot > 0) ents.push({l:'0_DIM',t:'DH',d:[ox-s.bot,oy-off*.4,ox,oy-off*.4],txt:Math.round(s.bot)});
+  // Draw each post based on type
+  posts.forEach(pp => {
+    const bx=pp.x, by=pp.y;
+
+    if (pp.type === 'A') {
+      // ── A柱: base plate(5) + steel post(750) + hardware bracket(82) ──
+      // Base plate 100x5
+      ents.push({l:'0_Steel',t:'R',d:[bx-50,by-5,bx+50,by-5,bx+50,by,bx-50,by]});
+      // Vertical steel post 20x750
+      ents.push({l:'0_Steel',t:'R',d:[bx-10,by,bx+10,by,bx+10,by+750,bx-10,by+750]});
+      // 0_繫件 fastener details (2 sets, left+right of post)
+      [[-1,1],[1,1]].forEach(([side]) => {
+        const fx = bx + side * 47;
+        ents.push({l:'0_繫件',t:'L',d:[fx-11,by+8,fx-11,by+2]});
+        ents.push({l:'0_繫件',t:'L',d:[fx-5,by+8,fx-5,by+1.5]});
+        ents.push({l:'0_繫件',t:'L',d:[fx+5,by+8,fx+5,by+1.5]});
+        ents.push({l:'0_繫件',t:'L',d:[fx+11,by+8,fx+11,by+2]});
+        ents.push({l:'0_繫件',t:'L',d:[fx-8,by+9,fx+8,by+9]});
+        ents.push({l:'0_繫件',t:'L',d:[fx-8,by+9,fx-11,by+8]});
+        ents.push({l:'0_繫件',t:'L',d:[fx+8,by+9,fx+11,by+8]});
+        ents.push({l:'0_繫件',t:'L',d:[fx-15,by+1.5,fx+15,by+1.5]});
+        ents.push({l:'0_繫件',t:'L',d:[fx-15,by,fx+15,by]});
+        ents.push({l:'0_繫件',t:'L',d:[fx-15,by+1.5,fx-15,by]});
+        ents.push({l:'0_繫件',t:'L',d:[fx+15,by+1.5,fx+15,by]});
+      });
+      // 0_Hardware bracket: 9x82 rectangle sitting ON TOP of steel post
+      // steel top = by+750, gap=5, bracket=82 → bracket at by+755 to by+837
+      const hwBot = by + 755;
+      ents.push({l:'0_Hardware',t:'R',d:[bx-4.5,hwBot,bx+4.5,hwBot,bx+4.5,hwBot+82,bx-4.5,hwBot+82]});
+
+    } else {
+      // ── B柱: Double vertical lines + SUS-S pipe cross-section ──
+      // Two vertical lines (post body) - 820mm and 809mm, 18mm apart, starting 20mm above step
+      const postBase = by + 20;
+      ents.push({l:'0_DIM',t:'L',d:[bx+9, postBase, bx+9, postBase+820]});
+      ents.push({l:'0_DIM',t:'L',d:[bx-9, postBase, bx-9, postBase+809]});
+      // SUS-S pipe cross-section at step level
+      ents.push({l:'SUS-S',t:'A',d:[bx-6.8, by-0.5, 20.3, 99.3, 180]});
+      ents.push({l:'SUS-S',t:'A',d:[bx+6.7, by-0.5, 20.3, 0, 80.7]});
+      ents.push({l:'SUS-S',t:'L',d:[bx-27, by-0.5, bx+27, by-0.5]});  // center line
+      ents.push({l:'SUS-S',t:'L',d:[bx-27, by+4.5, bx+26.5, by+4.5]});  // top line
+      ents.push({l:'SUS-S',t:'L',d:[bx-10, by+20, bx+10, by+20]});  // bottom cap
+    }
+  });
+
+  // ── Continuous handrail ──
+  // Slope covers all posts including bottom platform post.
+  // P2 = bottom platform left edge (slope→horizontal transition)
+  // Horizontal: 183.7mm to the left of P2
+  // P3 = last step corner above Bx → slope→horizontal transition
+  // Top horizontal: P3 + topHLen
+  const railH = 837;
+  const topHLen = s.top > 0 ? s.top : 200;
+  const botHLen = 183.7;
+  if (posts.length >= 2) {
+    // Slope line defined by first and last post tops
+    const fp = posts[0], lp = posts[posts.length-1];
+    const sX1 = fp.x, sY1 = fp.y + railH;
+    const sX2 = lp.x, sY2 = lp.y + railH;
+    const rSlope = (sX2 !== sX1) ? (sY2 - sY1) / (sX2 - sX1) : 0;
+
+    // P2: slope→horizontal at bottom platform left edge
+    const P2x = s.bot > 0 ? ox - s.bot : sX1;
+    const P2y = sY1 + rSlope * (P2x - sX1);
+    // P1: horizontal extends left from P2
+    const P1x = P2x - (s.bot > 0 ? botHLen : 0), P1y = P2y;
+    // P3: slope→horizontal at last step corner
+    const P3x = Bx;
+    const P3y = sY1 + rSlope * (P3x - sX1);
+    // P4: top horizontal end
+    const P4x = P3x + topHLen, P4y = P3y;
+
+    // Bottom horizontal: P1 → P2 (level)
+    if (s.bot > 0) {
+      ents.push({l:'0',t:'L',d:[P1x, P1y, P2x, P2y]});
+      ents.push({l:'0',t:'L',d:[P1x-10, P1y-11, P2x, P2y-11]});
+      ents.push({l:'0',t:'L',d:[P1x, P1y, P1x-10, P1y-11]});
+    }
+
+    // Slope rail: P2 → P3
+    ents.push({l:'0',t:'L',d:[P2x, P2y, P3x, P3y]});
+    ents.push({l:'0',t:'L',d:[P2x, P2y-11, P3x, P3y-11]});
+
+    // Top horizontal: P3 → P4
+    ents.push({l:'0',t:'L',d:[P3x, P3y, P4x, P4y]});
+    ents.push({l:'0',t:'L',d:[P3x, P3y-11, P4x, P4y-11]});
+
+    // Top cap: half circle
+    const capR = 5.5;
+    ents.push({l:'0',t:'A',d:[P4x, P4y-capR, capR, 270, 90]});
+
+    // ── Handrail Dimensions (0_DIM) ──
+    const dimOff = 80;
+
+    // 1. Left vertical: floor → rail at P1
+    ents.push({l:'0_DIM',t:'DV2',d:[oy, P1y, P1x - dimOff],txt:Math.round(P1y - oy)});
+
+    // 2. Bottom horizontal length
+    if (s.bot > 0) {
+      ents.push({l:'0_DIM',t:'DH2',d:[P1x, P2x, oy - dimOff*0.5],txt:botHLen.toFixed(1)});
+    }
+
+    // 3. Slope length P2 → P3
+    const slopeLen = Math.sqrt((P3x-P2x)**2 + (P3y-P2y)**2);
+    ents.push({l:'0_DIM',t:'DS',d:[P2x,P2y,P3x,P3y],txt:slopeLen.toFixed(1)});
+
+    // 4. Top horizontal length
+    ents.push({l:'0_DIM',t:'DH2',d:[P3x, P4x, P3y + dimOff],txt:topHLen.toFixed(1)});
+
+    // 5. Right vertical: top floor → rail at P3
+    ents.push({l:'0_DIM',t:'DV2',d:[By, P3y, P4x + dimOff],txt:Math.round(P3y - By)});
+
+    // 6. Angle at P3
+    ents.push({l:'0_DIM',t:'DA',d:[P3x, P3y, s.angle]});
+  }
   // Name label
-  ents.push({l:'0_DIM',t:'TXT',d:[ox+hRun*0.4,By+rH+200,s.name||'']});
+  ents.push({l:'0_DIM',t:'TXT',d:[ox+hRun*0.4,By+900,s.name||'']});
   return ents;
 }
 
 // Track each section's layout position for pan-to
 let sectionOrigins = []; // [{ox, oy}]
 
+function getSectionSize(s) {
+  const rad = s.angle * Math.PI / 180;
+  const hRun = s.len * Math.cos(rad);
+  const totalRise = s.first + s.len * Math.sin(rad);
+  const railH = 900;
+  // Total bounding box including platforms, dimensions, and handrail
+  const w = s.bot + hRun + s.top + 250; // extra for dim lines
+  const h = totalRise + railH + 400;     // extra for name label + dims
+  return { w, h };
+}
+
+function getFloorKey(name) {
+  // "B3F-1" → "B3F", "B3F-2" → "B3F", "14F1" → "14F"
+  return name.replace(/[-]\d+$/, '').replace(/\d+$/, '');
+}
+
 function generateAll() {
   cadEntities = [];
   sectionOrigins = [];
-  const colW = 4500, rowH = 3500;
-  const cols = Math.min(sections.length, 4);
-  sections.forEach((sec, i) => {
-    const s = getSecVals(sec);
-    const ox = (i % cols) * colW;
-    const oy = -Math.floor(i / cols) * rowH;
-    sectionOrigins.push({ox, oy, s});
-    cadEntities.push(...buildStair(s, ox, oy));
+
+  const secs = sections.map(sec => ({ vals: getSecVals(sec), size: getSectionSize(getSecVals(sec)) }));
+  if (!secs.length) return;
+
+  // Group by floor
+  const floors = [];
+  let curFloor = null;
+  secs.forEach(s => {
+    const fk = getFloorKey(s.vals.name);
+    if (fk !== curFloor) {
+      floors.push({ key: fk, items: [] });
+      curFloor = fk;
+    }
+    floors[floors.length - 1].items.push(s);
   });
-  document.getElementById('statInfo').textContent = `全部 ${sections.length} 段 | ${cadEntities.length}圖元`;
+
+  // Layout: each floor is a row, sections within a floor go left to right
+  const gap = 300;
+  let curY = 0;
+
+  floors.forEach(floor => {
+    // Calculate row height = max of all items in this floor
+    const rowH = Math.max(...floor.items.map(s => s.size.h)) + gap;
+
+    let curX = 0;
+    floor.items.forEach(s => {
+      sectionOrigins.push({ ox: curX, oy: -curY, s: s.vals });
+      cadEntities.push(...buildStair(s.vals, curX, -curY));
+      curX += s.size.w + gap;
+    });
+
+    curY += rowH;
+  });
+
+  document.getElementById('statInfo').textContent = `全部 ${sections.length} 段 (${floors.length} 層) | ${cadEntities.length}圖元`;
   zoomFit();
 }
 
 function panToSection(idx) {
-  // Regenerate all first (in case values were edited)
   generateAll();
-  // Then pan to the specific section
   if (idx >= 0 && idx < sectionOrigins.length) {
     const o = sectionOrigins[idx];
     const s = o.s;
-    const rad = s.angle * Math.PI / 180;
-    const hRun = s.len * Math.cos(rad);
-    const totalRise = s.first + s.len * Math.sin(rad);
-    // Center camera on this section
-    cam.x = o.ox + hRun / 2;
-    cam.y = o.oy + totalRise / 2 + 400;
-    // Zoom to fit this section
-    const secW = hRun + s.bot + s.top + 300;
-    const secH = totalRise + 1200;
-    cam.zoom = Math.min((W - 100) / secW, (H - 100) / secH);
+    const sz = getSectionSize(s);
+    // Center on this section
+    cam.x = o.ox + sz.w / 2 - 150;
+    cam.y = o.oy + sz.h / 2 - 200;
+    cam.zoom = Math.min((W - 80) / sz.w, (H - 80) / sz.h);
     renderCad();
     document.getElementById('statInfo').textContent = `${s.name} | ${s.steps}階 θ=${s.angle}° L=${s.len}`;
   }
@@ -541,14 +1131,40 @@ function panToSection(idx) {
 
 document.getElementById('btnGenAll').addEventListener('click', generateAll);
 
+// ── Template ──
+let currentTemplate = null;
+
+async function loadTemplate(file) {
+  setStatus('解析欄杆範本...', true);
+  try {
+    const data = await readFileAsDataURL(file);
+    const resp = await fetch('/template', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({name: file.name, data})
+    });
+    const result = await resp.json();
+    if (!result.success) throw new Error(result.error);
+    currentTemplate = result.template;
+    const nameEl = document.getElementById('templateName');
+    nameEl.style.display = 'inline';
+    nameEl.innerHTML = `✅ ${currentTemplate.name} (${currentTemplate.pattern})`;
+    setStatus(`✅ 範本載入: ${currentTemplate.name}`);
+    if (sections.length > 0) generateAll();
+  } catch(err) {
+    setStatus(`<span style="color:var(--red)">範本載入失敗: ${err.message}</span>`);
+  }
+}
+
 // ── Export DXF / DWG ──
 async function exportFile(format) {
   if (sections.length === 0) { alert('請先辨識手稿'); return; }
 
   const btn = document.getElementById(format === 'dwg' ? 'btnExportDwg' : 'btnExportDxf');
   const origText = btn.innerHTML;
-  btn.innerHTML = '<span class="spin" style="width:10px;height:10px;border-width:1.5px"></span> 匯出中...';
+  btn.innerHTML = '⏳ 匯出中...';
   btn.disabled = true;
+  setStatus(`匯出 ${format.toUpperCase()} 中...`, true);
 
   try {
     const exportSections = sections.map(sec => {
@@ -568,7 +1184,7 @@ async function exportFile(format) {
     const response = await fetch('/export', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sections: exportSections, format })
+      body: JSON.stringify({ sections: exportSections, format, template: currentTemplate })
     });
 
     if (!response.ok) throw new Error('Server error ' + response.status);
@@ -591,8 +1207,9 @@ async function exportFile(format) {
     URL.revokeObjectURL(url);
 
     document.getElementById('statInfo').textContent = `✅ ${format.toUpperCase()} 匯出完成`;
+    setStatus(`✅ ${format.toUpperCase()} 匯出完成！`);
   } catch (err) {
-    alert('匯出失敗: ' + err.message);
+    setStatus(`<span style="color:var(--red)">匯出失敗: ${err.message}</span>`);
     console.error(err);
   } finally {
     btn.innerHTML = origText;
@@ -613,7 +1230,7 @@ function s2w(a,b){return[(a-W/2)/cam.zoom+cam.x,-((b-H/2)/cam.zoom)+cam.y];}
 
 function zoomFit(){if(!cadEntities.length)return;let a=1e9,b=1e9,c=-1e9,d=-1e9;cadEntities.forEach(e=>{if('L LD DH DV DS'.includes(e.t)){[0,2].forEach(i=>{a=Math.min(a,e.d[i]);c=Math.max(c,e.d[i]);});[1,3].forEach(i=>{b=Math.min(b,e.d[i]);d=Math.max(d,e.d[i]);});}else if(e.t==='A'){a=Math.min(a,e.d[0]-e.d[2]);c=Math.max(c,e.d[0]+e.d[2]);b=Math.min(b,e.d[1]-e.d[2]);d=Math.max(d,e.d[1]+e.d[2]);}else if(e.t==='R'){for(let i=0;i<e.d.length;i+=2){a=Math.min(a,e.d[i]);c=Math.max(c,e.d[i]);b=Math.min(b,e.d[i+1]);d=Math.max(d,e.d[i+1]);}}});const p=80;cam.zoom=Math.min((W-p*2)/(c-a||1),(H-p*2)/(d-b||1));cam.x=(a+c)/2;cam.y=(b+d)/2;renderCad();}
 
-function renderCad(){if(!W)return;const c=cadCtx;c.save();c.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);c.fillStyle=darkBg?'#0f172a':'#fff';c.fillRect(0,0,W,H);if(showGrid)dGrid(c);if(!cadEntities.length){c.fillStyle=darkBg?'#475569':'#999';c.font='16px "Microsoft JhengHei",sans-serif';c.textAlign='center';c.fillText('上傳手稿 → Claude 辨識 → 產出 CAD',W/2,H/2);c.textAlign='left';c.restore();return;}['0','0_DIM丈量','0_Steel','0_繫件','SUS-S','0_DIM'].forEach(l=>{if(!layers[l])return;cadEntities.forEach(e=>{if(e.l===l)dE(c,e,LC[l]);});});document.getElementById('zoomLabel').textContent=(cam.zoom*100).toFixed(cam.zoom<.1?2:0)+'%';c.restore();}
+function renderCad(){if(!W)return;const c=cadCtx;c.save();c.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);c.fillStyle=darkBg?'#0f172a':'#fff';c.fillRect(0,0,W,H);if(showGrid)dGrid(c);if(!cadEntities.length){c.fillStyle=darkBg?'#475569':'#999';c.font='16px "Microsoft JhengHei",sans-serif';c.textAlign='center';c.fillText('上傳手稿 → Claude 辨識 → 產出 CAD',W/2,H/2);c.textAlign='left';c.restore();return;}['0','0_DIM丈量','0_Steel','0_Hardware','0_繫件','SUS-S','0_DIM'].forEach(l=>{if(!layers[l])return;cadEntities.forEach(e=>{if(e.l===l)dE(c,e,LC[l]);});});document.getElementById('zoomLabel').textContent=(cam.zoom*100).toFixed(cam.zoom<.1?2:0)+'%';c.restore();}
 
 function dGrid(c){const r=50/cam.zoom,m=Math.pow(10,Math.floor(Math.log10(r)));let s=m;if(r/m>5)s=m*10;else if(r/m>2)s=m*5;else if(r/m>1)s=m*2;const[a,b]=s2w(0,0),[d,e]=s2w(W,H);c.strokeStyle=darkBg?'rgba(51,65,85,.35)':'rgba(200,200,200,.4)';c.lineWidth=.5;c.beginPath();for(let x=Math.floor(a/s)*s;x<=d;x+=s){const[sx]=w2s(x,0);c.moveTo(sx,0);c.lineTo(sx,H);}for(let y=Math.floor(e/s)*s;y<=b;y+=s){const[,sy]=w2s(0,y);c.moveTo(0,sy);c.lineTo(W,sy);}c.stroke();}
 
@@ -627,6 +1244,67 @@ case'DH':{const[x1,y1]=w2s(e.d[0],e.d[1]),[x2,y2]=w2s(e.d[2],e.d[3]);c.lineWidth
 case'DV':{const[x1,y1]=w2s(e.d[0],e.d[1]),[x2,y2]=w2s(e.d[2],e.d[3]);c.lineWidth=.6;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();dA(c,x1,y1,0,1);dA(c,x2,y2,0,-1);if(e.txt!=null){const f=Math.max(7,Math.min(11,13*cam.zoom));c.font=`${f}px sans-serif`;c.save();c.translate(x1-4,(y1+y2)/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText(e.txt,0,0);c.restore();c.textAlign='left';}break;}
 case'DS':{const[x1,y1]=w2s(e.d[0],e.d[1]),[x2,y2]=w2s(e.d[2],e.d[3]);const dx=x2-x1,dy=y2-y1,l=Math.sqrt(dx*dx+dy*dy)||1,nx=-dy/l*16,ny=dx/l*16;c.lineWidth=.6;c.setLineDash([4,3]);c.beginPath();c.moveTo(x1+nx,y1+ny);c.lineTo(x2+nx,y2+ny);c.stroke();c.setLineDash([]);if(e.txt!=null){const f=Math.max(8,Math.min(12,14*cam.zoom));c.font=`bold ${f}px sans-serif`;c.save();c.translate((x1+x2)/2+nx,(y1+y2)/2+ny);c.rotate(Math.atan2(dy,dx));c.textAlign='center';c.fillText('L='+e.txt,0,-4);c.restore();c.textAlign='left';}break;}
 case'DA':{const[cx,cy]=w2s(e.d[0],e.d[1]);const ang=e.d[2],r=Math.max(18,35*cam.zoom);c.lineWidth=1;c.beginPath();c.arc(cx,cy,r,-ang*Math.PI/180,0);c.stroke();const f=Math.max(8,Math.min(12,13*cam.zoom));c.font=`bold ${f}px sans-serif`;c.fillText(ang+'°',cx+r+3,cy-3);break;}
+case'DV2':{ // Vertical dim: d=[y1, y2, dimLineX], extension lines from geometry
+  const [sy1]=w2s(0,e.d[0]),[sy2]=w2s(0,e.d[1]);const y1=sy1[1]||w2s(0,e.d[0])[1],y2=w2s(0,e.d[1])[1];
+  const dx=w2s(e.d[2],0)[0];
+  // Actually redo properly
+  const vy1=w2s(e.d[2],e.d[0]),vy2=w2s(e.d[2],e.d[1]);
+  c.lineWidth=.6;
+  // Dim line
+  c.beginPath();c.moveTo(vy1[0],vy1[1]);c.lineTo(vy2[0],vy2[1]);c.stroke();
+  // Arrows
+  dA(c,vy1[0],vy1[1],0,(vy2[1]-vy1[1])/Math.max(1,Math.abs(vy2[1]-vy1[1])));
+  dA(c,vy2[0],vy2[1],0,(vy1[1]-vy2[1])/Math.max(1,Math.abs(vy1[1]-vy2[1])));
+  // Extension lines (horizontal dashes from geometry to dim line)
+  c.setLineDash([2,2]);
+  // Left extension from actual geometry points toward dim line
+  const extLen = 15;
+  c.beginPath();c.moveTo(vy1[0]+extLen,vy1[1]);c.lineTo(vy1[0]-extLen,vy1[1]);c.stroke();
+  c.beginPath();c.moveTo(vy2[0]+extLen,vy2[1]);c.lineTo(vy2[0]-extLen,vy2[1]);c.stroke();
+  c.setLineDash([]);
+  if(e.txt!=null){const f=Math.max(7,Math.min(11,13*cam.zoom));c.font=`${f}px sans-serif`;
+    c.save();c.translate(vy1[0]-5,(vy1[1]+vy2[1])/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText(e.txt,0,0);c.restore();}
+  break;}
+case'DH2':{ // Horizontal dim: d=[x1, x2, dimLineY]
+  const dh1=w2s(e.d[0],e.d[2]),dh2=w2s(e.d[1],e.d[2]);
+  c.lineWidth=.6;
+  c.beginPath();c.moveTo(dh1[0],dh1[1]);c.lineTo(dh2[0],dh2[1]);c.stroke();
+  dA(c,dh1[0],dh1[1],(dh2[0]-dh1[0])/Math.max(1,Math.abs(dh2[0]-dh1[0])),0);
+  dA(c,dh2[0],dh2[1],(dh1[0]-dh2[0])/Math.max(1,Math.abs(dh1[0]-dh2[0])),0);
+  c.setLineDash([2,2]);
+  const eL=15;
+  c.beginPath();c.moveTo(dh1[0],dh1[1]+eL);c.lineTo(dh1[0],dh1[1]-eL);c.stroke();
+  c.beginPath();c.moveTo(dh2[0],dh2[1]+eL);c.lineTo(dh2[0],dh2[1]-eL);c.stroke();
+  c.setLineDash([]);
+  if(e.txt!=null){const f=Math.max(7,Math.min(11,13*cam.zoom));c.font=`${f}px sans-serif`;c.textAlign='center';c.fillText(e.txt,(dh1[0]+dh2[0])/2,dh1[1]-5);c.textAlign='left';}
+  break;}
+case'DIM':{
+  // p1→p2 = geometry, off = offset direction for dim line
+  const[p1x,p1y]=w2s(e.d[0],e.d[1]),[p2x,p2y]=w2s(e.d[2],e.d[3]);
+  const oX=e.d[4]*cam.zoom, oY=-e.d[5]*cam.zoom; // screen offset (flip Y)
+  const d1x=p1x+oX, d1y=p1y+oY, d2x=p2x+oX, d2y=p2y+oY;
+  c.lineWidth=.6;
+  // Extension lines (from geometry to dim line)
+  c.setLineDash([2,2]);
+  c.beginPath();c.moveTo(p1x,p1y);c.lineTo(d1x,d1y);c.stroke();
+  c.beginPath();c.moveTo(p2x,p2y);c.lineTo(d2x,d2y);c.stroke();
+  c.setLineDash([]);
+  // Dimension line
+  c.beginPath();c.moveTo(d1x,d1y);c.lineTo(d2x,d2y);c.stroke();
+  // Arrows
+  dA(c,d1x,d1y,(d2x-d1x)/Math.max(1,Math.hypot(d2x-d1x,d2y-d1y)),(d2y-d1y)/Math.max(1,Math.hypot(d2x-d1x,d2y-d1y)));
+  dA(c,d2x,d2y,(d1x-d2x)/Math.max(1,Math.hypot(d2x-d1x,d2y-d1y)),(d1y-d2y)/Math.max(1,Math.hypot(d2x-d1x,d2y-d1y)));
+  // Text
+  if(e.txt!=null){
+    const f=Math.max(7,Math.min(11,13*cam.zoom));c.font=`${f}px sans-serif`;
+    const mx=(d1x+d2x)/2, my=(d1y+d2y)/2;
+    const ang=Math.atan2(d2y-d1y,d2x-d1x);
+    c.save();c.translate(mx,my);
+    // Keep text upright
+    const ra = (Math.abs(ang)>Math.PI/2) ? ang+Math.PI : ang;
+    c.rotate(ra);c.textAlign='center';c.fillText(e.txt,0,-5);c.restore();c.textAlign='left';
+  }
+  break;}
 }}
 function dA(c,x,y,dx,dy){const s=4;c.beginPath();c.moveTo(x,y);c.lineTo(x-dx*s+dy*s*.4,y-dy*s-dx*s*.4);c.moveTo(x,y);c.lineTo(x-dx*s-dy*s*.4,y-dy*s+dx*s*.4);c.stroke();}
 
@@ -643,7 +1321,340 @@ document.getElementById('btnGrid').addEventListener('click',()=>{showGrid=!showG
 document.getElementById('btnFit').addEventListener('click',zoomFit);
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='f')zoomFit();});
 window.addEventListener('resize',resizeCad);
+// Prevent browser default drag behavior (opening file)
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => e.preventDefault());
 setTimeout(resizeCad,50);
+
+// ══════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════
+document.querySelectorAll('#tab-bar button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.mode;
+    document.querySelectorAll('#tab-bar button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('mode-' + mode).classList.add('active');
+    if (mode === 'dwgviewer') setTimeout(() => DwgViewer.resize(), 50);
+    else setTimeout(resizeCad, 50);
+  });
+});
+
+// ══════════════════════════════════════
+// DWG VIEWER (namespaced IIFE)
+// ══════════════════════════════════════
+const DwgViewer = (function() {
+  let DATA = null;
+  let cam = {x:0, y:0, zoom:1};
+  let dkBg = true, sGrid = true, sDims = true, sText = true;
+  let measuring = false, measurePts = [];
+  let W = 0, H = 0, isPanning = false, lastM = [0,0];
+
+  const cvs = document.getElementById('dwg-canvas');
+  const ctx = cvs.getContext('2d');
+  const mmCvs = document.getElementById('dwg-mmCanvas');
+  const mmCtx = mmCvs.getContext('2d');
+  const vp = document.getElementById('dwg-viewport');
+  const drop = document.getElementById('dwg-drop');
+  const fileIn = document.getElementById('dwg-fileInput');
+
+  function isActive() { return document.getElementById('mode-dwgviewer').classList.contains('active'); }
+
+  function resize() {
+    W = vp.clientWidth; H = vp.clientHeight;
+    if (!W || !H) return;
+    cvs.width = W * devicePixelRatio; cvs.height = H * devicePixelRatio;
+    cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
+    mmCvs.width = 160 * devicePixelRatio; mmCvs.height = 100 * devicePixelRatio;
+    render();
+  }
+
+  function w2s(wx, wy) { return [(wx-cam.x)*cam.zoom+W/2, -(wy-cam.y)*cam.zoom+H/2]; }
+  function s2w(sx, sy) { return [(sx-W/2)/cam.zoom+cam.x, -((sy-H/2)/cam.zoom)+cam.y]; }
+
+  function zoomFit() {
+    if (!DATA) return;
+    const b = DATA.bounds;
+    cam.zoom = Math.min(W/((b.maxX-b.minX)*1.05), H/((b.maxY-b.minY)*1.05));
+    cam.x = (b.minX+b.maxX)/2; cam.y = (b.minY+b.maxY)/2;
+    render();
+  }
+  function zoomTo(f, sx, sy) {
+    const [wx,wy] = s2w(sx||W/2, sy||H/2);
+    cam.zoom *= f; cam.zoom = Math.max(0.0001, Math.min(500, cam.zoom));
+    const [nsx,nsy] = w2s(wx,wy);
+    cam.x += ((sx||W/2)-nsx)/cam.zoom; cam.y -= ((sy||H/2)-nsy)/cam.zoom;
+    render();
+  }
+
+  function buildUI() {
+    if (!DATA) return;
+    const b = DATA.bounds;
+    document.getElementById('dwg-fileInfo').innerHTML =
+      `<div class="dwg-info"><span class="il">檔案</span><span class="iv">${DATA.filename||'?'}</span></div>
+       <div class="dwg-info"><span class="il">圖元</span><span class="iv">${DATA.entities.length.toLocaleString()}</span></div>
+       <div class="dwg-info"><span class="il">X</span><span class="iv">${b.minX.toFixed(0)}~${b.maxX.toFixed(0)}</span></div>
+       <div class="dwg-info"><span class="il">Y</span><span class="iv">${b.minY.toFixed(0)}~${b.maxY.toFixed(0)}</span></div>`;
+    document.getElementById('dwg-statEntities').textContent = `圖元: ${DATA.entities.length.toLocaleString()}`;
+
+    const lc = {}; DATA.entities.forEach(e => lc[e.l]=(lc[e.l]||0)+1);
+    const ll = document.getElementById('dwg-layerList'); ll.innerHTML = '';
+    const sorted = Object.keys(DATA.layers).sort((a,b)=>(lc[b]||0)-(lc[a]||0));
+    document.getElementById('dwg-layerCount').textContent = `(${sorted.length})`;
+
+    sorted.forEach(name => {
+      const info = DATA.layers[name];
+      const div = document.createElement('div'); div.className = 'dwg-layer'; div.dataset.layer = name;
+      div.innerHTML = `<div class="eye ${info.visible?'':'off'}" data-l="${name}">👁</div>
+        <div class="swatch" style="background:${info.color}"></div>
+        <div class="lname" title="${name}">${name}</div>
+        <div class="lcnt">${lc[name]||0}</div>`;
+      div.querySelector('.eye').addEventListener('click', ev => {
+        ev.stopPropagation(); info.visible = !info.visible;
+        ev.target.classList.toggle('off', !info.visible); render();
+      });
+      ll.appendChild(div);
+    });
+
+    document.getElementById('dwg-layerSearch').addEventListener('input', ev => {
+      const q = ev.target.value.toLowerCase();
+      ll.querySelectorAll('.dwg-layer').forEach(el => el.style.display = el.dataset.layer.toLowerCase().includes(q)?'':'none');
+    });
+  }
+
+  // ── Render ──
+  function render() {
+    if (!DATA || !W) return;
+    ctx.save();
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+    ctx.fillStyle = dkBg ? '#0f172a' : '#ffffff';
+    ctx.fillRect(0,0,W,H);
+
+    if (sGrid) drawGrid();
+    let vis = 0;
+    for (const e of DATA.entities) {
+      const li = DATA.layers[e.l]; if (!li||!li.visible) continue;
+      if (e.t==='D'&&!sDims) continue; if (e.t==='T'&&!sText) continue;
+      if (e.t==='L') { const d=e.d, [x1,y1]=w2s(d[0],d[1]), [x2,y2]=w2s(d[2],d[3]);
+        if((x1<-50&&x2<-50)||(x1>W+50&&x2>W+50)||(y1<-50&&y2<-50)||(y1>H+50&&y2>H+50)) continue; }
+      drawEnt(e, li.color); vis++;
+    }
+    if (measurePts.length) drawMeasure();
+    ctx.restore();
+    document.getElementById('dwg-zoomDisplay').textContent = (cam.zoom*100).toFixed(cam.zoom<0.1?2:0)+'%';
+    document.getElementById('dwg-statVisible').textContent = `顯示: ${vis.toLocaleString()}`;
+    drawMinimap();
+  }
+
+  function drawGrid() {
+    const raw = 50/cam.zoom, mag = Math.pow(10,Math.floor(Math.log10(raw)));
+    let step = mag; if(raw/mag>5)step=mag*10;else if(raw/mag>2)step=mag*5;else if(raw/mag>1)step=mag*2;
+    const [wl,wt]=s2w(0,0),[wr,wb]=s2w(W,H);
+    const sx=Math.floor(wl/step)*step, sy=Math.floor(wb/step)*step;
+    ctx.strokeStyle=dkBg?'rgba(69,71,90,0.3)':'rgba(200,200,200,0.4)';ctx.lineWidth=0.5;
+    ctx.beginPath();
+    for(let x=sx;x<=wr;x+=step){const[s]=w2s(x,0);ctx.moveTo(s,0);ctx.lineTo(s,H);}
+    for(let y=sy;y<=wt;y+=step){const[,s]=w2s(0,y);ctx.moveTo(0,s);ctx.lineTo(W,s);}
+    ctx.stroke();
+  }
+
+  function drawEnt(e, color) {
+    ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=1;
+    switch(e.t) {
+      case 'L': { const d=e.d,[x1,y1]=w2s(d[0],d[1]),[x2,y2]=w2s(d[2],d[3]);
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();break;}
+      case 'A': { const[cx,cy]=w2s(e.d[0],e.d[1]),r=e.d[2]*cam.zoom; if(r<.5)break;
+        ctx.beginPath();ctx.arc(cx,cy,r,-e.d[4]*Math.PI/180,-e.d[3]*Math.PI/180,false);ctx.stroke();break;}
+      case 'C': { const[cx,cy]=w2s(e.d[0],e.d[1]),r=e.d[2]*cam.zoom; if(r<.5)break;
+        ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();break;}
+      case 'P': { const pts=e.d; if(pts.length<2)break;
+        ctx.beginPath(); const[fx,fy]=w2s(pts[0][0],pts[0][1]); ctx.moveTo(fx,fy);
+        for(let i=1;i<pts.length;i++){
+          const bulge=pts[i-1][2]||0,[px,py]=w2s(pts[i][0],pts[i][1]);
+          if(Math.abs(bulge)>0.001){const[sx2,sy2]=w2s(pts[i-1][0],pts[i-1][1]);bulgeArc(sx2,sy2,px,py,bulge);}
+          else ctx.lineTo(px,py);
+        }
+        if(e.c){const bulge=pts[pts.length-1][2]||0,[px,py]=w2s(pts[0][0],pts[0][1]);
+          if(Math.abs(bulge)>0.001){const[sx2,sy2]=w2s(pts[pts.length-1][0],pts[pts.length-1][1]);bulgeArc(sx2,sy2,px,py,bulge);}
+          else ctx.lineTo(px,py);}
+        ctx.stroke();break;}
+      case 'T': { const[tx,ty]=w2s(e.d[0],e.d[1]),h=e.d[3]*cam.zoom; if(h<3)break;
+        ctx.font=`${Math.max(8,Math.min(h,40))}px "Microsoft JhengHei",sans-serif`;
+        ctx.fillStyle=dkBg?'#89dceb':'#0066cc';
+        ctx.fillText(e.d[2].replace(/\\[PpOoLlKk~]/g,' ').replace(/\{[^}]*\}/g,'').replace(/%%[cCpPdD]/g,'O'),tx,ty);break;}
+      case 'D': { ctx.strokeStyle=dkBg?'#a6e3a1':'#008800';ctx.fillStyle=dkBg?'#a6e3a1':'#008800';ctx.lineWidth=.5;
+        const d=e.d; if(d.length>=6){
+          const[x1,y1]=w2s(d[2],d[3]),[x2,y2]=w2s(d[4],d[5]);
+          ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+          ctx.setLineDash([3,2]);
+          const[dp1,dp2]=w2s(d[0],d[1]);
+          ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(dp1,dp2);ctx.stroke();
+          ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(dp1,dp2);ctx.stroke();
+          ctx.setLineDash([]);
+          if(e.m&&e.m>3){const h=Math.max(8,Math.min(12*cam.zoom,14));ctx.font=`${h}px sans-serif`;
+            ctx.fillText(e.m.toFixed(0),(x1+x2)/2,(y1+y2)/2-4);}
+        }break;}
+      case 'PT': { const[px,py]=w2s(e.d[0],e.d[1]);ctx.fillStyle=dkBg?'#585b70':'#ccc';ctx.fillRect(px-1,py-1,2,2);break;}
+      case 'I': { const[ix,iy]=w2s(e.d[0],e.d[1]);ctx.strokeStyle=dkBg?'#fab387':'#c60';ctx.lineWidth=.5;
+        ctx.beginPath();ctx.moveTo(ix-3,iy);ctx.lineTo(ix+3,iy);ctx.moveTo(ix,iy-3);ctx.lineTo(ix,iy+3);ctx.stroke();break;}
+    }
+  }
+
+  function bulgeArc(sx,sy,ex,ey,bulge) {
+    const dx=ex-sx,dy=ey-sy,ch=Math.sqrt(dx*dx+dy*dy); if(ch<.5){ctx.lineTo(ex,ey);return;}
+    const sag=Math.abs(bulge)*ch/2,r=(ch*ch/4+sag*sag)/(2*sag);
+    const mx=(sx+ex)/2,my=(sy+ey)/2,d=Math.sqrt(Math.max(0,r*r-ch*ch/4));
+    const sign=bulge>0?-1:1;
+    const cx2=mx+sign*d*(-dy/ch),cy2=my+sign*d*(dx/ch);
+    ctx.arc(cx2,cy2,r,Math.atan2(sy-cy2,sx-cx2),Math.atan2(ey-cy2,ex-cx2),bulge<0);
+  }
+
+  function drawMeasure() {
+    if(!measurePts.length) return;
+    ctx.strokeStyle='#f9e2af';ctx.fillStyle='#f9e2af';ctx.lineWidth=1.5;ctx.setLineDash([5,3]);
+    for(let i=0;i<measurePts.length;i++){
+      const[sx,sy]=w2s(measurePts[i][0],measurePts[i][1]);
+      ctx.beginPath();ctx.arc(sx,sy,4,0,Math.PI*2);ctx.fill();
+      if(i>0){const[px,py]=w2s(measurePts[i-1][0],measurePts[i-1][1]);
+        ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(sx,sy);ctx.stroke();
+        const ddx=measurePts[i][0]-measurePts[i-1][0],ddy=measurePts[i][1]-measurePts[i-1][1];
+        const dist=Math.sqrt(ddx*ddx+ddy*ddy);
+        ctx.setLineDash([]);ctx.font='bold 13px sans-serif';
+        ctx.fillText(`${dist.toFixed(1)} mm`,(px+sx)/2+8,(py+sy)/2-8);
+        ctx.font='11px sans-serif';
+        ctx.fillText(`dx:${Math.abs(ddx).toFixed(1)} dy:${Math.abs(ddy).toFixed(1)}`,(px+sx)/2+8,(py+sy)/2+8);
+        ctx.setLineDash([5,3]);}
+    } ctx.setLineDash([]);
+  }
+
+  function drawMinimap() {
+    if(!DATA)return; const mw=160,mh=100;
+    mmCtx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+    mmCtx.fillStyle='#11111b';mmCtx.fillRect(0,0,mw,mh);
+    const b=DATA.bounds,dw=b.maxX-b.minX,dh=b.maxY-b.minY;
+    const sc=Math.min((mw-10)/dw,(mh-10)/dh),ox=(mw-dw*sc)/2,oy=(mh-dh*sc)/2;
+    mmCtx.strokeStyle='rgba(137,180,250,0.3)';mmCtx.lineWidth=.5;mmCtx.beginPath();
+    const step=Math.max(1,Math.floor(DATA.entities.length/2000));
+    for(let i=0;i<DATA.entities.length;i+=step){
+      const e=DATA.entities[i]; if(e.t!=='L'||!DATA.layers[e.l]?.visible) continue;
+      mmCtx.moveTo((e.d[0]-b.minX)*sc+ox,mh-((e.d[1]-b.minY)*sc+oy));
+      mmCtx.lineTo((e.d[2]-b.minX)*sc+ox,mh-((e.d[3]-b.minY)*sc+oy));
+    } mmCtx.stroke();
+    const[tl_x,tl_y]=s2w(0,0),[br_x,br_y]=s2w(W,H);
+    const vx=(tl_x-b.minX)*sc+ox,vy=mh-((tl_y-b.minY)*sc+oy);
+    const vbox=document.getElementById('dwg-mmViewbox');
+    vbox.style.left=Math.max(0,vx)+'px';vbox.style.top=Math.max(0,vy)+'px';
+    vbox.style.width=Math.min(mw,Math.max(4,(br_x-tl_x)*sc))+'px';
+    vbox.style.height=Math.min(mh,Math.max(4,(tl_y-br_y)*sc))+'px';
+  }
+
+  // ── Input: pan/zoom ──
+  vp.addEventListener('mousedown', ev => {
+    if(!isActive()) return;
+    if(ev.button===0 && measuring && DATA){const[wx,wy]=s2w(ev.offsetX,ev.offsetY);measurePts.push([wx,wy]);render();return;}
+    if(ev.button===0||ev.button===1){isPanning=true;lastM=[ev.clientX,ev.clientY];vp.classList.add('panning');}
+  });
+  window.addEventListener('mousemove', ev => {
+    if(!isActive()) return;
+    if(isPanning){cam.x-=(ev.clientX-lastM[0])/cam.zoom;cam.y+=(ev.clientY-lastM[1])/cam.zoom;lastM=[ev.clientX,ev.clientY];render();}
+    const r=vp.getBoundingClientRect(),mx=ev.clientX-r.left,my=ev.clientY-r.top;
+    if(mx>=0&&my>=0&&mx<=W&&my<=H){const[wx,wy]=s2w(mx,my);document.getElementById('dwg-statCoord').textContent=`X: ${wx.toFixed(1)}  Y: ${wy.toFixed(1)}`;}
+  });
+  window.addEventListener('mouseup', () => {if(isActive()){isPanning=false;vp.classList.remove('panning');}});
+  vp.addEventListener('wheel', ev => {if(!isActive()||!DATA)return;ev.preventDefault();zoomTo(ev.deltaY<0?1.15:1/1.15,ev.offsetX,ev.offsetY);},{passive:false});
+  vp.addEventListener('dblclick', ev => {if(isActive()&&DATA) zoomTo(2,ev.offsetX,ev.offsetY);});
+
+  // Touch
+  let lastTouches=null, lastPinch=0;
+  vp.addEventListener('touchstart',ev=>{if(!isActive())return;ev.preventDefault();
+    if(ev.touches.length===1){isPanning=true;lastM=[ev.touches[0].clientX,ev.touches[0].clientY];}
+    else if(ev.touches.length===2){lastPinch=Math.hypot(ev.touches[1].clientX-ev.touches[0].clientX,ev.touches[1].clientY-ev.touches[0].clientY);}
+  },{passive:false});
+  vp.addEventListener('touchmove',ev=>{if(!isActive())return;ev.preventDefault();
+    if(ev.touches.length===1&&isPanning){cam.x-=(ev.touches[0].clientX-lastM[0])/cam.zoom;cam.y+=(ev.touches[0].clientY-lastM[1])/cam.zoom;lastM=[ev.touches[0].clientX,ev.touches[0].clientY];render();}
+    else if(ev.touches.length===2){const d=Math.hypot(ev.touches[1].clientX-ev.touches[0].clientX,ev.touches[1].clientY-ev.touches[0].clientY);
+      const r=vp.getBoundingClientRect(),cx=(ev.touches[0].clientX+ev.touches[1].clientX)/2-r.left,cy=(ev.touches[0].clientY+ev.touches[1].clientY)/2-r.top;
+      zoomTo(d/lastPinch,cx,cy);lastPinch=d;}
+  },{passive:false});
+  vp.addEventListener('touchend',()=>{isPanning=false;});
+
+  // Keyboard
+  document.addEventListener('keydown', ev => {
+    if(!isActive()||ev.target.tagName==='INPUT') return;
+    switch(ev.key.toLowerCase()){
+      case 'f':zoomFit();break;case 'm':toggleMeasure();break;
+      case 'escape':measuring=false;measurePts=[];document.getElementById('dwg-btnMeasure').classList.remove('on');
+        vp.style.cursor='grab';document.getElementById('dwg-statMeasure').textContent='';render();break;
+    }
+  });
+
+  function toggleMeasure(){
+    if(!DATA)return;measuring=!measuring;if(!measuring)measurePts=[];
+    document.getElementById('dwg-btnMeasure').classList.toggle('on',measuring);
+    vp.style.cursor=measuring?'crosshair':'grab';
+    document.getElementById('dwg-statMeasure').textContent=measuring?'測量模式 (點擊標記, ESC取消)':'';render();
+  }
+
+  // Toolbar
+  document.getElementById('dwg-btnFit').addEventListener('click',()=>zoomFit());
+  document.getElementById('dwg-btnZoomIn').addEventListener('click',()=>zoomTo(1.5));
+  document.getElementById('dwg-btnZoomOut').addEventListener('click',()=>zoomTo(1/1.5));
+  document.getElementById('dwg-btnGrid').addEventListener('click',()=>{sGrid=!sGrid;document.getElementById('dwg-btnGrid').classList.toggle('on',sGrid);render();});
+  document.getElementById('dwg-btnDims').addEventListener('click',()=>{sDims=!sDims;document.getElementById('dwg-btnDims').classList.toggle('on',sDims);render();});
+  document.getElementById('dwg-btnText').addEventListener('click',()=>{sText=!sText;document.getElementById('dwg-btnText').classList.toggle('on',sText);render();});
+  document.getElementById('dwg-btnDark').addEventListener('click',()=>{dkBg=!dkBg;document.getElementById('dwg-btnDark').classList.toggle('on',!dkBg);render();});
+  document.getElementById('dwg-btnMeasure').addEventListener('click',toggleMeasure);
+  document.getElementById('dwg-toggleSB').addEventListener('click',()=>{document.getElementById('dwg-sidebar').classList.toggle('collapsed');setTimeout(resize,220);});
+  let dwgAllOn=true;
+  document.getElementById('dwg-toggleAll').addEventListener('click',()=>{
+    if(!DATA)return;dwgAllOn=!dwgAllOn;Object.values(DATA.layers).forEach(l=>l.visible=dwgAllOn);
+    document.querySelectorAll('#dwg-layerList .eye').forEach(el=>el.classList.toggle('off',!dwgAllOn));render();
+  });
+  document.getElementById('dwg-minimap').addEventListener('click',ev=>{
+    if(!DATA)return;const r=ev.target.getBoundingClientRect(),mx=ev.clientX-r.left,my=ev.clientY-r.top;
+    const mw=160,mh=100,b=DATA.bounds,dw=b.maxX-b.minX,dh=b.maxY-b.minY;
+    const sc=Math.min((mw-10)/dw,(mh-10)/dh),ox2=(mw-dw*sc)/2,oy2=(mh-dh*sc)/2;
+    cam.x=(mx-ox2)/sc+b.minX;cam.y=(mh-my-oy2)/sc+b.minY;render();
+  });
+
+  // ── File upload ──
+  function readFile(file) {
+    return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});
+  }
+  async function loadFile(file) {
+    if(!file) return;
+    const n = file.name.toLowerCase();
+    if(!n.endsWith('.dwg')&&!n.endsWith('.dxf')){alert('請上傳 .dwg 或 .dxf 檔案');return;}
+    drop.innerHTML = '<div class="icon"><div class="spin" style="width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--cyan);border-radius:50%;animation:sp .6s linear infinite"></div></div><p>解析中...</p>';
+    try {
+      const data = await readFile(file);
+      const resp = await fetch('/parse-dwg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:file.name,data})});
+      const json = await resp.json();
+      if(json.error) throw new Error(json.error);
+      DATA = json;
+      drop.style.display = 'none';
+      buildUI(); resize(); zoomFit();
+    } catch(err) {
+      drop.innerHTML = `<div class="icon">❌</div><p style="color:var(--red)">${err.message}</p><p style="margin-top:8px;color:var(--dim)">點擊重試</p>`;
+    }
+  }
+
+  drop.addEventListener('click', e => { if(e.target !== fileIn) { fileIn.value=''; fileIn.click(); } });
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag'); });
+  drop.addEventListener('dragleave', e => { e.preventDefault(); drop.classList.remove('drag'); });
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('drag'); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+  fileIn.addEventListener('change', () => { if(fileIn.files[0]) loadFile(fileIn.files[0]); });
+  document.getElementById('dwg-btnNewFile').addEventListener('click', () => {
+    DATA = null; drop.style.display = '';
+    drop.innerHTML = '<div class="icon">📐</div><p><b>點擊或拖曳</b> DWG / DXF 檔案<br>支援瀏覽、圖層管理、測量</p><input type="file" id="dwg-fileInput" accept=".dwg,.dxf">';
+    document.getElementById('dwg-fileInput').addEventListener('change', function(){ if(this.files[0]) loadFile(this.files[0]); });
+  });
+
+  window.addEventListener('resize', () => { if(isActive()) resize(); });
+
+  return { resize, isActive };
+})();
 </script>
 </body>
 </html>
